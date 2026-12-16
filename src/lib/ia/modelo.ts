@@ -53,17 +53,20 @@ export const chamarClaude: ChamarModelo = async (pedido) => {
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: a.base64 }, title: a.titulo }
       : { type: "document", source: { type: "text", media_type: "text/plain", data: a.texto }, title: a.titulo },
   );
-  conteudo.push({ type: "text", text: pedido.instrucao });
+  // Modelos como Sonnet 5.5 rejeitam a seleção forçada de ferramentas.
+  // A chamada automática é compatível, mas o resultado continua obrigatório
+  // e é validado pelos esquemas dos agentes antes de ser usado.
+  conteudo.push({ type: "text", text: `${pedido.instrucao}\n\nPara finalizar, chame a ferramenta ${pedido.ferramenta.nome} uma única vez com todos os dados extraídos. Não substitua a chamada por texto livre.` });
   const resposta = await cliente.messages.create({
     model: modelo,
     max_tokens: pedido.maxTokens ?? 12_000,
     system: pedido.sistema,
     tools: [{ name: pedido.ferramenta.nome, description: pedido.ferramenta.descricao, input_schema: pedido.ferramenta.esquema as Anthropic.Tool.InputSchema }],
-    tool_choice: { type: "tool", name: pedido.ferramenta.nome },
+    tool_choice: { type: "auto", disable_parallel_tool_use: true },
     messages: [{ role: "user", content: conteudo }],
   });
-  const uso = resposta.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
-  if (!uso) throw new Error("O modelo não devolveu a estrutura pedida.");
   if (resposta.stop_reason === "max_tokens") throw new Error("A resposta do modelo foi cortada por tamanho. Tente um arquivo menor.");
+  const uso = resposta.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === pedido.ferramenta.nome);
+  if (!uso) throw new Error("A IA não devolveu os dados estruturados esperados. Tente novamente; nenhuma análise incompleta foi salva.");
   return { dados: uso.input, modelo };
 };

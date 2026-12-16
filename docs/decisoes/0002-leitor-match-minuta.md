@@ -8,7 +8,7 @@ A fase 2 transforma um edital em decisões: quem pode concorrer, com que equipe 
 
 ## Decisões
 
-1. **Modelo de linguagem só onde há interpretação de texto.** O leitor (PDF → dados do edital) e a minuta (projeto × edital) usam Claude via API, com saída forçada por ferramenta e validada por esquema (zod). Resposta fora do esquema é recusada, não corrigida.
+1. **Modelo de linguagem só onde há interpretação de texto.** O leitor (PDF → dados do edital) e a minuta (projeto × edital) usam Claude via API, com seleção automática de ferramenta solicitada explicitamente e saída validada por esquema (zod). A seleção forçada é incompatível com Sonnet 5.5. Resposta fora do esquema é recusada, não corrigida.
 2. **Match determinístico.** A aderência é calculada em código: 70% notas nas áreas que o edital pede, ponderadas pelo peso da área; 30% termos do edital no perfil e na produção dos últimos 8 anos. Nota sugerida pelo Lattes vale 80% da validada. O resultado vem com a justificativa e as pendências, e pode ser reproduzido.
 3. **Pendências não eliminam.** Doutorado, vínculo e Lattes não confirmados aparecem como pendências; a coordenação sugerida é o nome mais aderente que cumpre a titulação.
 4. **Avaliação humana registrada.** Cada indicação pode ser marcada como correta ou incorreta; essas marcações formam o conjunto de referência para medir a precisão do match.
