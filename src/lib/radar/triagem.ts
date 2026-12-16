@@ -13,8 +13,15 @@ export interface ResultadoTriagem {
 
 /**
  * Triagem barata, sem ler o edital: procura termos de cada área da taxonomia no título e no resumo da chamada.
- * A nota (0 a 1) cresce com o número de áreas encontradas e com quantos pesquisadores da base cobrem cada área.
+ * A nota (0 a 1) cresce com a força da evidência, com quantos pesquisadores da base cobrem a área e com o número de áreas.
+ * Força da evidência: termo composto ("realidade virtual") vale 2 pontos, palavra isolada ("educação") vale 1.
+ * Com 2 pontos ou mais a força é 1; com uma única palavra isolada é 0,45, o que mantém a nota abaixo de 0,50.
  */
+export function forcaDosTermos(termos: string[]) {
+  const pontos = termos.reduce((s, t) => s + (/\s/.test(t.trim()) ? 2 : 1), 0);
+  return pontos >= 2 ? 1 : 0.45;
+}
+
 export function triar(texto: string, areas: AreaComCobertura[]): ResultadoTriagem {
   const alvo = normalizarTexto(texto);
   const maxCobertura = Math.max(1, ...areas.map((a) => a.cobertura));
@@ -24,7 +31,7 @@ export function triar(texto: string, areas: AreaComCobertura[]): ResultadoTriage
     return casados.length ? [{ area_id: a.id, termos: casados.slice(0, 4), cobertura: a.cobertura }] : [];
   });
   if (!encontradas.length) return { triagem: 0, areas: [] };
-  const melhor = Math.max(...encontradas.map((a) => 0.5 + 0.5 * (a.cobertura / maxCobertura)));
+  const melhor = Math.max(...encontradas.map((a) => forcaDosTermos(a.termos) * (0.5 + 0.5 * (a.cobertura / maxCobertura))));
   const bonus = Math.min(0.2, 0.1 * (encontradas.length - 1));
   return {
     triagem: Math.round(Math.min(1, melhor + bonus) * 1000) / 1000,

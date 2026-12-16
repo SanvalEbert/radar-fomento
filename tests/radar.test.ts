@@ -80,8 +80,14 @@ describe("triagem", () => {
     const hpc = triar("Infraestrutura de HPC para pesquisa", areas);
     const ambas = triar("Realidade virtual e inteligência artificial na indústria", areas);
     expect(xr).toEqual({ triagem: 1, areas: [{ area_id: 1, termos: ["realidade virtual"] }] });
-    expect(hpc.triagem).toBeCloseTo(0.538, 3);
+    expect(hpc.triagem).toBeCloseTo(0.242, 3);
     expect(ambas.areas.map((a) => a.area_id)).toEqual([1, 2]);
+  });
+
+  it("uma palavra genérica isolada não dá nota alta; termo composto dá", () => {
+    const edu: AreaComCobertura[] = [{ id: 11, nome: "Educação / EdTech", termos_busca: [], cobertura: 13 }];
+    expect(triar("Pesquisas sobre desigualdades e suas implicações para a educação", edu).triagem).toBeLessThan(0.5);
+    expect(triar("Tecnologia educacional e ensino a distância", edu).triagem).toBeGreaterThanOrEqual(0.5);
   });
 
   it("devolve zero quando nenhuma área aparece", () => {
