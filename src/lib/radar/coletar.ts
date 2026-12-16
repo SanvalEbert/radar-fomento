@@ -43,7 +43,9 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
       ({ chamadas, descartadas } = await extrairChamadas(texto, fonte, hoje, deps.chamar ?? chamarClaude));
     }
 
-    const { data: existentes } = await db.from("oportunidades").select("url").in("url", chamadas.map((c) => c.url).concat(["-"]));
+    // Busca as já conhecidas pela fonte (uma lista longa de URLs no filtro estoura o tamanho da requisição).
+    const { data: existentes, error: eEx } = await db.from("oportunidades").select("url").eq("fonte_id", fonte.id);
+    if (eEx) throw new Error(`Leitura das chamadas já conhecidas: ${eEx.message}`);
     const conhecidas = new Set((existentes ?? []).map((e) => e.url as string));
     const agora = new Date().toISOString();
     // Uma mesma chamada pode aparecer duas vezes na fonte; o banco recusa o lote inteiro se houver URL repetida.
