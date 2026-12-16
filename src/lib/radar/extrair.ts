@@ -27,6 +27,7 @@ const SISTEMA = [
   "Liste somente chamadas, editais ou seleções públicas; ignore notícias, menus, resultados e comunicados.",
   "Copie o endereço de cada chamada exatamente como aparece em [link: ...]. Se a chamada não tiver link na página, não a inclua.",
   "Não invente datas: use null quando a página não informar.",
+  "Não liste chamadas encerradas nem com prazo vencido. Resumo com no máximo 200 caracteres.",
 ].join("\n");
 
 /**
@@ -46,7 +47,7 @@ export async function extrairChamadas(
     anexos: [{ tipo: "texto", texto: pagina.texto, titulo: fonte.nome }],
     ferramenta: { nome: "registrar_chamadas", descricao: "Registra as chamadas encontradas na página", esquema: esquemaJson(EsquemaListagem) },
     modelo: modeloRapido(),
-    maxTokens: 8_000,
+    maxTokens: 16_000,
   });
   const lista = EsquemaListagem.parse(dados).chamadas;
   const vistas = new Set<string>();

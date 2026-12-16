@@ -58,25 +58,41 @@ export function htmlParaTexto(html: string, base: string): PaginaTexto {
 
 export type Buscar = (url: string, init?: RequestInit) => Promise<Response>;
 
-export async function baixar(url: string, buscar: Buscar = fetch): Promise<{ tipo: string; bytes: Uint8Array; urlFinal: string }> {
-  const controle = new AbortController();
-  const tempo = setTimeout(() => controle.abort(), 30_000);
-  try {
-    const r = await buscar(url, {
-      signal: controle.signal,
-      redirect: "follow",
-      headers: { "user-agent": "RadarDeFomento/1.0 (Universidade SENAI CIMATEC; leitura de chamadas publicas)", accept: "text/html,application/pdf;q=0.9,*/*;q=0.5" },
-    });
-    if (!r.ok) throw new Error(`O portal respondeu ${r.status}.`);
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    if (bytes.byteLength > 25 * 1024 * 1024) throw new Error("Arquivo acima de 25 MB.");
-    return { tipo: r.headers.get("content-type") ?? "", bytes, urlFinal: r.url || url };
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw new Error("O portal não respondeu em 30 segundos.");
-    throw e;
-  } finally {
-    clearTimeout(tempo);
+export async function baixar(url: string, buscar: Buscar = fetch, tentativas = 2): Promise<{ tipo: string; bytes: Uint8Array; urlFinal: string }> {
+  let ultimoErro: Error = new Error("falha desconhecida");
+  for (let t = 1; t <= tentativas; t++) {
+    const controle = new AbortController();
+    const tempo = setTimeout(() => controle.abort(), 30_000);
+    try {
+      const r = await buscar(url, {
+        signal: controle.signal,
+        redirect: "follow",
+        headers: {
+          "user-agent": "Mozilla/5.0 (compatible; RadarDeFomento/1.0; Universidade SENAI CIMATEC; leitura de chamadas publicas)",
+          accept: "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5",
+          "accept-language": "pt-BR,pt;q=0.9,en;q=0.6",
+        },
+      });
+      if (!r.ok) {
+        // 4xx não melhora tentando de novo; 5xx pode ser instabilidade momentânea.
+        ultimoErro = new Error(`O portal respondeu ${r.status}.`);
+        if (r.status < 500) throw ultimoErro;
+        continue;
+      }
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      if (bytes.byteLength > 25 * 1024 * 1024) throw new Error("Arquivo acima de 25 MB.");
+      return { tipo: r.headers.get("content-type") ?? "", bytes, urlFinal: r.url || url };
+    } catch (e) {
+      const erro = e as Error & { cause?: { code?: string; message?: string } };
+      if (erro.name === "AbortError") ultimoErro = new Error("O portal não respondeu em 30 segundos.");
+      else if (erro.message.startsWith("O portal respondeu 4") || erro.message.startsWith("Arquivo acima")) throw erro;
+      else ultimoErro = new Error(`Falha de rede ao abrir o portal${erro.cause?.code ? ` (${erro.cause.code})` : erro.cause?.message ? ` (${erro.cause.message})` : ""}.`);
+    } finally {
+      clearTimeout(tempo);
+    }
+    if (t < tentativas) await new Promise((ok) => setTimeout(ok, 1500));
   }
+  throw ultimoErro;
 }
 
 export function ehPdf(tipo: string, bytes: Uint8Array) {

@@ -5,8 +5,10 @@ import { baixar, decodificarHtml, ehPdf, htmlParaTexto, type Buscar } from "./pa
 import { extrairChamadas } from "./extrair";
 import { triar, type AreaComCobertura } from "./triagem";
 import { buscarTopicosFT, type ParametrosFT } from "./funding-tenders";
+import { buscarFinep } from "./finep";
+import { montarListagem, type ParametrosSitemap } from "./sitemap";
 
-export interface Fonte { id: number; nome: string; agencia: string; url: string; tipo?: "pagina" | "ft_api"; parametros?: ParametrosFT }
+export interface Fonte { id: number; nome: string; agencia: string; url: string; tipo?: "pagina" | "ft_api" | "finep_api" | "sitemap"; parametros?: ParametrosFT & Partial<ParametrosSitemap> }
 
 export interface ResultadoFonte { fonte: string; status: "ok" | "erro"; novas: number; atualizadas: number; mensagem: string }
 
@@ -36,6 +38,14 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
     let descartadas = 0;
     if (fonte.tipo === "ft_api") {
       chamadas = await buscarTopicosFT(fonte.parametros ?? {}, hoje, deps.buscar);
+    } else if (fonte.tipo === "finep_api") {
+      chamadas = await buscarFinep(hoje, deps.buscar);
+    } else if (fonte.tipo === "sitemap") {
+      const p = fonte.parametros as ParametrosSitemap;
+      if (!p?.sitemap || !p?.prefixo) throw new Error("Fonte do tipo sitemap sem os parâmetros sitemap e prefixo.");
+      const listagem = await montarListagem(p, hoje, deps.buscar);
+      if (!listagem.links.size) throw new Error("Nenhuma chamada recente no sitemap da fonte.");
+      ({ chamadas, descartadas } = await extrairChamadas(listagem, fonte, hoje, deps.chamar ?? chamarClaude));
     } else {
       const pagina = await baixar(fonte.url, deps.buscar);
       if (ehPdf(pagina.tipo, pagina.bytes)) throw new Error("O endereço da fonte aponta para um PDF, não para uma página de listagem.");
