@@ -1,3 +1,4 @@
+import { mensagemAmigavel } from "@/lib/mensagens";
 import { Estrutura } from "@/components/Estrutura";
 import { AcoesOportunidade, RodarVarredura } from "@/components/AcoesRadar";
 import { sessaoAtual } from "@/lib/supabase/servidor";
@@ -124,14 +125,14 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
                           <a href={o.url} target="_blank" rel="noreferrer" style={{ color: "var(--texto)", textDecoration: "none" }}>{o.titulo}</a>
                           {o.resumo && <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{o.resumo}</div>}
                           {areasOp.length > 0 && <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>{areasOp.map((a) => <span key={a} className="tag" style={{ fontSize: 11 }}>{a}</span>)}</div>}
-                          {o.mensagem && <div style={{ fontSize: 12, color: "var(--laranja-texto)", fontWeight: 400, marginTop: 4 }}>{o.mensagem}</div>}
+                          {o.mensagem && papel !== "editor" && <div style={{ fontSize: 12, color: "var(--laranja-texto)", fontWeight: 400, marginTop: 4 }}>{mensagemAmigavel(o.mensagem)}</div>}
                         </th>
                         <td className="mono" style={{ fontSize: 13, color: d !== null && d <= 7 ? "var(--laranja-texto)" : undefined }}>
                           {o.prazo ? dataBr(o.prazo) : "não informado"}
                           {d !== null && d >= 0 && <div className="fraco" style={{ fontSize: 11 }}>{d === 0 ? "hoje" : `${d} dias`}</div>}
                         </td>
                         <td className="mono" style={{ fontSize: 16, color: Number(o.triagem) >= 0.5 ? "var(--laranja-texto)" : undefined }}>{Number(o.triagem) > 0 ? indice(o.triagem) : "—"}</td>
-                        <td>{papel === "editor" ? <AcoesOportunidade id={o.id} status={o.status} editalId={o.edital_id} /> : o.edital_id ? <a href={`/editais/${o.edital_id}`}>Abrir edital</a> : "—"}</td>
+                        <td>{papel === "editor" ? <AcoesOportunidade id={o.id} status={o.status} editalId={o.edital_id} mensagem={o.mensagem ? mensagemAmigavel(o.mensagem) : null} /> : o.edital_id ? <a href={`/editais/${o.edital_id}`}>Abrir edital</a> : "—"}</td>
                       </tr>
                     );
                   })}

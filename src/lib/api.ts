@@ -1,3 +1,4 @@
+import { mensagemAmigavel } from "@/lib/mensagens";
 import { NextResponse } from "next/server";
 import { sessaoAtual } from "@/lib/supabase/servidor";
 import { SemChaveDaApiError } from "@/lib/ia/modelo";
@@ -11,7 +12,7 @@ export async function exigirEditor() {
 }
 
 export function respostaDeErro(e: unknown) {
-  const mensagem = e instanceof Error ? e.message : "Erro inesperado.";
+  const mensagem = mensagemAmigavel(e);
   const status = e instanceof SemChaveDaApiError ? 503 : 500;
   console.error(e);
   return NextResponse.json({ erro: mensagem }, { status });

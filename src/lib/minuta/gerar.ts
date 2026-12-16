@@ -42,7 +42,7 @@ export function instrucaoMinuta(edital: EditalParaMinuta) {
     ? edital.secoes_formulario.map((s) => `- ${s.nome}${s.limite_caracteres ? ` (até ${s.limite_caracteres} caracteres)` : ""}${s.orientacao ? `: ${s.orientacao}` : ""}`).join("\n")
     : "O edital não lista as seções do formulário. Use as seções usuais de propostas de pesquisa (Resumo, Justificativa, Objetivos e metas, Metodologia, Equipe, Cronograma, Orçamento, Resultados esperados) e registre isso em alertas.";
   return [
-    "Compare o projeto anexado com o edital abaixo e preencha a ferramenta registrar_minuta, uma entrada por seção do formulário.",
+    "Compare o projeto anexado com o edital abaixo e preencha os campos do esquema registrar_minuta, uma entrada por seção do formulário.",
     "",
     `EDITAL: ${edital.titulo}`,
     `Objetivo: ${edital.objetivo ?? "não informado"}`,

@@ -1,4 +1,5 @@
 "use client";
+import { mensagemAmigavel } from "@/lib/mensagens";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -30,7 +31,7 @@ export function RodarVarredura() {
   );
 }
 
-export function AcoesOportunidade({ id, status, editalId }: { id: string; status: string; editalId: string | null }) {
+export function AcoesOportunidade({ id, status, editalId, mensagem }: { id: string; status: string; editalId: string | null; mensagem?: string | null }) {
   const router = useRouter();
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export function AcoesOportunidade({ id, status, editalId }: { id: string; status
       if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
       router.push(`/editais/${j.editalId}`);
     } catch (e) {
-      setErro((e as Error).message);
+      setErro(mensagemAmigavel(e));
       setLendo(false);
       router.refresh();
     }
@@ -63,7 +64,7 @@ export function AcoesOportunidade({ id, status, editalId }: { id: string; status
           <button className="botao secundario" onClick={() => mudar("descartada")} disabled={lendo}>Descartar</button>
         </>
       )}
-      {erro && <span style={{ color: "var(--laranja-texto)", fontSize: 12 }} role="alert">{erro}</span>}
+      {!lendo && (erro || mensagem) && <span style={{ color: "var(--laranja-texto)", fontSize: 12, flexBasis: "100%", maxWidth: 280 }} role="alert">{erro || mensagem}</span>}
     </div>
   );
 }
