@@ -5,6 +5,8 @@ import { dataBr, indice } from "@/lib/formato";
 
 export const dynamic = "force-dynamic";
 
+const POR_GRUPO = 15;
+
 type Busca = { mostrar?: string; agencia?: string };
 
 export default async function Radar({ searchParams }: { searchParams: Promise<Busca> }) {
@@ -27,7 +29,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   if (mostrar === "descartadas") consulta = consulta.eq("status", "descartada");
   if (filtros.agencia) consulta = consulta.eq("agencia", filtros.agencia);
   const [{ data: ops, error }, { data: fontes }, { data: areas }, { data: ultima }] = await Promise.all([
-    consulta.order("triagem", { ascending: false }).order("prazo", { ascending: true, nullsFirst: false }).limit(300),
+    consulta.order("triagem", { ascending: false }).order("prazo", { ascending: true, nullsFirst: false }).limit(5000),
     db.from("fontes").select("id, nome, agencia, url, ativa, ultima_coleta, ultimo_status, ultima_mensagem, itens_ultima_coleta, observacao").order("ativa", { ascending: false }).order("id"),
     db.from("areas_competencia").select("id, nome"),
     db.from("coletas").select("iniciada_em, origem").order("iniciada_em", { ascending: false }).limit(1).maybeSingle(),
@@ -96,7 +98,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
               <table style={{ minWidth: 820 }}>
                 <thead><tr><th scope="col" style={{ width: "50%" }}>CHAMADA</th><th scope="col">PRAZO</th><th scope="col">TRIAGEM</th><th scope="col">AÇÃO</th></tr></thead>
                 <tbody>
-                  {itens.map((o) => {
+                  {(filtros.agencia ? itens : itens.slice(0, POR_GRUPO)).map((o) => {
                     const d = o.prazo ? dias(hoje, o.prazo) : null;
                     const areasOp = ((o.areas_triagem ?? []) as { area_id: number }[]).map((a) => nomeArea.get(a.area_id)).filter(Boolean);
                     return (
@@ -119,6 +121,11 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
                 </tbody>
               </table>
             </div>
+            {!filtros.agencia && itens.length > POR_GRUPO && (
+              <p style={{ padding: "10px 18px", margin: 0 }}>
+                <a href={link(mostrar, agencia)}>Ver todas as {itens.length} chamadas de {agencia}</a>
+              </p>
+            )}
           </details>
         );
       })}

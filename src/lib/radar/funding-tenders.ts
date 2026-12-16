@@ -46,7 +46,8 @@ export function interpretarResultados(json: unknown, p: ParametrosFT, hoje: stri
     const titulo = primeiro(m.title) ?? r.summary ?? id;
     const abertura = dataIso(primeiro(m.startDate));
     const aviso = abertura && abertura > hoje ? `Prevista: abre em ${abertura.split("-").reverse().join("/")}. ` : "";
-    const resumo = `${aviso}${primeiro(m.callTitle) ?? r.summary ?? ""}`.trim();
+    const todasAreas = id.startsWith("ERC-") ? "Aberta a todas as áreas do conhecimento (pesquisa de fronteira). " : "";
+    const resumo = `${aviso}${todasAreas}${primeiro(m.callTitle) ?? r.summary ?? ""}`.trim();
     saida.push({ titulo: `${id} · ${titulo}`.slice(0, 300), url, prazo, publicado_em: abertura, resumo: resumo ? resumo.slice(0, 600) : null });
   }
   return saida;
