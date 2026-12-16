@@ -14,6 +14,7 @@ export function RodarVarredura() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
       setMsg(`${j.novas} chamadas novas, ${j.atualizadas} atualizadas${j.fontes_com_erro ? `, ${j.fontes_com_erro} fontes com erro (veja abaixo)` : ""}.`);
+      router.push("/radar?consulta=ultima");
       router.refresh();
     } catch (e) {
       setMsg(`A varredura falhou: ${(e as Error).message}`);
@@ -23,7 +24,7 @@ export function RodarVarredura() {
   }
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-      <button className="botao" onClick={rodar} disabled={estado === "rodando"}>{estado === "rodando" ? "Varrendo…" : "Rodar varredura agora"}</button>
+      <button className="botao" onClick={rodar} disabled={estado === "rodando"}>{estado === "rodando" ? "Varrendo…" : "Nova consulta"}</button>
       {msg && <span className="fraco" role="status" style={{ fontSize: 13 }}>{msg}</span>}
     </div>
   );

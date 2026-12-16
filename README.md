@@ -76,3 +76,7 @@ Decisões de arquitetura em `docs/decisoes/`.
 - `/radar`: chamadas abertas coletadas nas fontes, com triagem pelas áreas da base, prazo e situação de cada fonte. “Ler edital” baixa o edital e passa pela fase 2 (leitura, match e minuta).
 - Varredura automática todo dia às 6h (Salvador) pela Vercel Cron; editores também podem rodar à mão.
 - Variáveis novas: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` e, para e-mail, `RESEND_API_KEY` e `ALERTAS_REMETENTE`. Ver `docs/decisoes/0003-radar-diario.md`.
+
+## Jornada de uso
+
+O Radar Diário é a página inicial. A última consulta concluída, a base acumulada e a opção de limpar resultados permitem alternar a visualização sem excluir registros. A jornada conecta Radar → análise → pesquisadores candidatos → minuta → cronograma; veja `docs/decisoes/0004-jornada-ux.md`.

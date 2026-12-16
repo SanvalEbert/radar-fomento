@@ -2,15 +2,17 @@ import Link from "next/link";
 import { Estrutura } from "@/components/Estrutura";
 import { EnvioArquivo } from "@/components/EnvioArquivo";
 import { sessaoAtual } from "@/lib/supabase/servidor";
+import { ETAPAS, destinoEtapa, etapaValida, type Etapa } from "@/lib/jornada";
 import { dataBr, indice, STATUS_EDITAL } from "@/lib/formato";
 
 export const dynamic = "force-dynamic";
 
-export default function Editais() {
-  return <Estrutura ativa="editais"><Conteudo /></Estrutura>;
+export default async function Editais({ searchParams }: { searchParams: Promise<{ etapa?: string }> }) {
+  const etapa = etapaValida((await searchParams).etapa);
+  return <Estrutura ativa="editais" etapa={etapa}><Conteudo etapa={etapa} /></Estrutura>;
 }
 
-async function Conteudo() {
+async function Conteudo({ etapa }: { etapa: Etapa }) {
   const { db, papel } = await sessaoAtual();
   if (!papel) return null;
   const { data: editais, error } = await db
@@ -23,8 +25,9 @@ async function Conteudo() {
     <>
       <header className="cabecalho">
         <div>
-          <div className="rotulo">Fase 2 · leitura, match e minuta</div>
-          <h1>Editais</h1>
+          <div className="rotulo"><Link href="/radar">Radar diário</Link> › Editais</div>
+          <h1>{ETAPAS.find((e) => e.id === etapa)?.nome}</h1>
+          <p className="fraco">Selecione um edital para continuar nesta etapa.</p>
         </div>
       </header>
       {papel === "editor" && (
@@ -51,7 +54,7 @@ async function Conteudo() {
                 return (
                   <tr key={e.id}>
                     <th scope="row" style={{ fontWeight: 500 }}>
-                      <Link href={`/editais/${e.id}`} style={{ color: "var(--texto)", textDecoration: "none" }}>{e.titulo}</Link>
+                      <Link href={destinoEtapa(etapa, e.id)} style={{ color: "var(--texto)", textDecoration: "none" }}>{e.titulo}</Link>
                       <div className="fraco" style={{ fontSize: 12, fontWeight: 400 }}>{e.plataforma_submissao ?? "Plataforma não informada"}</div>
                     </th>
                     <td>{e.agencia ?? "—"}</td>
@@ -61,7 +64,7 @@ async function Conteudo() {
                   </tr>
                 );
               })}
-              {!editais?.length && <tr><td colSpan={5} className="fraco">Nenhum edital lido ainda. Envie o PDF de um edital acima.</td></tr>}
+              {!editais?.length && <tr><td colSpan={5} className="fraco">Nenhum edital lido ainda. Selecione uma oportunidade no Radar Diário ou envie um edital.</td></tr>}
             </tbody>
           </table>
         </div>

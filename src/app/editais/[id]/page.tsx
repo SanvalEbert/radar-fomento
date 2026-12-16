@@ -14,7 +14,7 @@ interface Valor { descricao: string; valor_min: number | null; valor_max: number
 
 export default async function Edital({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <Estrutura ativa="editais"><Conteudo id={id} /></Estrutura>;
+  return <Estrutura ativa="editais" etapa="analise" editalId={id}><Conteudo id={id} /></Estrutura>;
 }
 
 async function Conteudo({ id }: { id: string }) {
@@ -35,9 +35,9 @@ async function Conteudo({ id }: { id: string }) {
 
   return (
     <>
-      <header className="cabecalho">
+      <header className="cabecalho" id="analise">
         <div>
-          <div className="rotulo"><Link href="/editais" style={{ textDecoration: "none" }}>Editais</Link> › {e.agencia ?? "agência não informada"}{e.numero ? ` · ${e.numero}` : ""}</div>
+          <div className="rotulo"><Link href="/radar">Radar diário</Link> › <Link href="/editais" style={{ textDecoration: "none" }}>Editais</Link> › {e.agencia ?? "agência não informada"}{e.numero ? ` · ${e.numero}` : ""}</div>
           <h1>{e.titulo}</h1>
           <p style={{ margin: "8px 0 0", color: "var(--texto-2)" }}>
             {e.plataforma_submissao ?? "Plataforma não informada"} · prazo {dataBr(e.prazo_submissao)}
@@ -75,7 +75,7 @@ async function Conteudo({ id }: { id: string }) {
         </section>
       </div>
 
-      <section className="caixa" style={{ padding: 0 }}>
+      <section className="caixa" id="match" style={{ padding: 0 }}>
         <div style={{ padding: "18px 22px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, borderBottom: "1px solid var(--linha)" }}>
           <div>
             <h2>Pesquisadores em órbita do edital</h2>
@@ -103,7 +103,29 @@ async function Conteudo({ id }: { id: string }) {
         </div>
       </section>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+      <section className="caixa" id="minuta">
+        <h2 style={{ marginBottom: 12 }}>Minuta de submissão</h2>
+        {(minutas ?? []).map((m) => (
+          <div key={m.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--linha)" }}>
+            <Link href={`/editais/${id}/minuta/${m.id}`}>{m.titulo_projeto}</Link>
+            <span className="fraco mono" style={{ fontSize: 12 }}> · {new Date(m.created_at).toLocaleString("pt-BR", { timeZone: "America/Bahia" })} · {(m.secoes as { situacao: string }[]).filter((s) => s.situacao === "pronta").length} de {(m.secoes as unknown[]).length} seções prontas</span>
+          </div>
+        ))}
+        {editor && (
+          <div style={{ marginTop: 16 }}>
+            <EnvioArquivo
+              endpoint={`/api/editais/${id}/minuta`}
+              rotulo="TEXTO DO SEU PROJETO (PDF, WORD OU TEXTO)"
+              botao="Gerar minuta"
+              aceita=".pdf,.docx,.txt"
+              esperando="Comparando o projeto com o edital, seção por seção. Isso leva de 1 a 3 minutos."
+              destino={`/editais/${id}/minuta/{minutaId}`}
+            />
+          </div>
+        )}
+      </section>
+
+      <div id="cronograma" style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
         <section className="caixa" style={{ flex: "999 1 460px" }}>
           <h2 style={{ marginBottom: 14 }}>Cronograma do edital</h2>
           <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
@@ -132,28 +154,6 @@ async function Conteudo({ id }: { id: string }) {
           {!alertas.length && <p className="fraco" style={{ margin: 0 }}>Nenhum marco futuro.</p>}
         </section>
       </div>
-
-      <section className="caixa">
-        <h2 style={{ marginBottom: 12 }}>Minuta de submissão</h2>
-        {(minutas ?? []).map((m) => (
-          <div key={m.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--linha)" }}>
-            <Link href={`/editais/${id}/minuta/${m.id}`}>{m.titulo_projeto}</Link>
-            <span className="fraco mono" style={{ fontSize: 12 }}> · {new Date(m.created_at).toLocaleString("pt-BR", { timeZone: "America/Bahia" })} · {(m.secoes as { situacao: string }[]).filter((s) => s.situacao === "pronta").length} de {(m.secoes as unknown[]).length} seções prontas</span>
-          </div>
-        ))}
-        {editor && (
-          <div style={{ marginTop: 16 }}>
-            <EnvioArquivo
-              endpoint={`/api/editais/${id}/minuta`}
-              rotulo="TEXTO DO SEU PROJETO (PDF, WORD OU TEXTO)"
-              botao="Gerar minuta"
-              aceita=".pdf,.docx,.txt"
-              esperando="Comparando o projeto com o edital, seção por seção. Isso leva de 1 a 3 minutos."
-              destino={`/editais/${id}/minuta/{minutaId}`}
-            />
-          </div>
-        )}
-      </section>
     </>
   );
 }
