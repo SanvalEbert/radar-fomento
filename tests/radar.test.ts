@@ -149,6 +149,8 @@ describe("chave da API", () => {
     expect(chaveDaApi("sk-ant-abc123\n")).toBe("sk-ant-abc123");
     expect(chaveDaApi("  sk-ant-abc123\r\n ")).toBe("sk-ant-abc123");
     expect(chaveDaApi('"sk-ant-abc123"')).toBe("sk-ant-abc123");
+    expect(chaveDaApi("ANTHROPIC_API_KEY=sk-ant-api03-Ab_c-9")).toBe("sk-ant-api03-Ab_c-9");
+    expect(chaveDaApi("ANTHROPIC_API_KEY\nsk-ant-api03-xyz")).toBe("sk-ant-api03-xyz");
   });
   it("explica o problema quando a chave falta ou tem caractere inválido no meio", () => {
     expect(() => chaveDaApi(undefined)).toThrow(SemChaveDaApiError);

@@ -3,7 +3,7 @@ import { supabaseServidor } from "@/lib/supabase/servidor";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const destino = new URL("/pesquisadores", request.url);
+  const destino = new URL("/radar", request.url);
   if (code) {
     const db = await supabaseServidor();
     const { error } = await db.auth.exchangeCodeForSession(code);

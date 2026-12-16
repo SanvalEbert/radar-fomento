@@ -28,8 +28,10 @@ export class SemChaveDaApiError extends Error {
  * são removidos; um caractere inválido no meio gera uma mensagem clara em vez do erro de cabeçalho HTTP.
  */
 export function chaveDaApi(valor = process.env.ANTHROPIC_API_KEY): string {
-  const chave = (valor ?? "").trim().replace(/^["']|["']$/g, "");
-  if (!chave) throw new SemChaveDaApiError();
+  const bruto = (valor ?? "").trim();
+  if (!bruto) throw new SemChaveDaApiError();
+  // Se o nome da variável, aspas ou outro texto foram colados junto, aproveita só a chave (sk-ant-...).
+  const chave = bruto.match(/sk-ant-[A-Za-z0-9_-]+/)?.[0] ?? bruto.replace(/^["']|["']$/g, "");
   if (!/^[\x21-\x7e]+$/.test(chave)) throw new Error("A chave da API da Anthropic (ANTHROPIC_API_KEY na Vercel) tem espaço ou caractere inválido no meio. Cole a chave de novo, sem espaços.");
   return chave;
 }

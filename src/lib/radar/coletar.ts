@@ -46,6 +46,8 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
     const { data: existentes } = await db.from("oportunidades").select("url").in("url", chamadas.map((c) => c.url).concat(["-"]));
     const conhecidas = new Set((existentes ?? []).map((e) => e.url as string));
     const agora = new Date().toISOString();
+    // Uma mesma chamada pode aparecer duas vezes na fonte; o banco recusa o lote inteiro se houver URL repetida.
+    chamadas = chamadas.filter((c, i) => chamadas.findIndex((x) => x.url === c.url) === i);
     const linhas = chamadas.map((c) => {
       const t = triar(`${c.titulo} ${c.resumo ?? ""}`, areas);
       return { fonte_id: fonte.id, titulo: c.titulo, url: c.url, agencia: fonte.agencia, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo, triagem: t.triagem, areas_triagem: t.areas, ultima_coleta: agora };

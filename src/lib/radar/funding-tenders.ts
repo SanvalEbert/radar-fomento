@@ -70,8 +70,7 @@ export async function buscarTopicosFT(p: ParametrosFT, hoje: string, buscar: Bus
     const r = await buscar(`${API}?apiKey=SEDIA&text=*&pageSize=100&pageNumber=${pagina}`, { method: "POST", body: corpo, signal: AbortSignal.timeout(30_000) });
     if (!r.ok) throw new Error(`Funding & Tenders respondeu ${r.status}.`);
     const json = await r.json();
-    const lote = interpretarResultados(json, p, hoje);
-    todos.push(...lote);
+    for (const t of interpretarResultados(json, p, hoje)) if (!todos.some((x) => x.url === t.url)) todos.push(t);
     const total = Number((json as { totalResults?: number }).totalResults ?? 0);
     if (pagina * 100 >= total) break;
   }

@@ -53,6 +53,16 @@ describe("coleta de uma fonte", () => {
     expect(fonte.payload).toMatchObject({ ultimo_status: "ok", itens_ultima_coleta: 1 });
   });
 
+  it("não envia URL repetida ao banco quando a fonte lista a mesma chamada duas vezes", async () => {
+    const { db, ops } = dbFalso(responderPadrao());
+    const repetido: ChamarModelo = async () => ({ modelo: "r", dados: { chamadas: [
+      { titulo: "A", url: "https://agencia.gov.br/chamada/ia-2027", situacao: "aberta", prazo: null, publicado_em: null, resumo: null },
+      { titulo: "A de novo", url: "https://agencia.gov.br/chamada/ia-2027", situacao: "aberta", prazo: null, publicado_em: null, resumo: null },
+    ] } });
+    await coletarFonte(db, { id: 1, nome: "Agência", agencia: "AG", url: "https://agencia.gov.br/abertas" }, [], { buscar: async () => respostaHtml(LISTAGEM), chamar: repetido, hoje: "2026-12-16" });
+    expect((ops.find((o) => o.acao === "upsert")!.payload as unknown[]).length).toBe(1);
+  });
+
   it("conta como atualizada a chamada que já estava no radar", async () => {
     const { db } = dbFalso(responderPadrao(["https://agencia.gov.br/chamada/ia-2027"]));
     const r = await coletarFonte(db, { id: 1, nome: "Agência", agencia: "AG", url: "https://agencia.gov.br/abertas" }, [], {
