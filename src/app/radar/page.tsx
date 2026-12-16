@@ -30,7 +30,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   if (filtros.agencia) consulta = consulta.eq("agencia", filtros.agencia);
   const [{ data: ops, error }, { data: fontes }, { data: areas }, { data: ultima }] = await Promise.all([
     consulta.order("triagem", { ascending: false }).order("prazo", { ascending: true, nullsFirst: false }).limit(5000),
-    db.from("fontes").select("id, nome, agencia, url, ativa, ultima_coleta, ultimo_status, ultima_mensagem, itens_ultima_coleta, observacao").order("ativa", { ascending: false }).order("id"),
+    db.from("fontes").select("id, nome, agencia, url, ativa, ultima_coleta, ultimo_status, ultima_mensagem, itens_ultima_coleta, observacao, ultimas_ignoradas").order("ativa", { ascending: false }).order("id"),
     db.from("areas_competencia").select("id, nome"),
     db.from("coletas").select("iniciada_em, origem").order("iniciada_em", { ascending: false }).limit(1).maybeSingle(),
   ]);
@@ -147,6 +147,14 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
                   <td className="mono" style={{ fontSize: 12 }}>{f.ultima_coleta ? new Date(f.ultima_coleta).toLocaleString("pt-BR", { timeZone: "America/Bahia" }) : "—"}</td>
                   <td style={{ fontSize: 13 }}>
                     {f.ultimo_status === "erro" ? <span style={{ color: "var(--laranja-texto)" }}>Erro: {f.ultima_mensagem}</span> : f.ultima_mensagem ?? "—"}
+                    {((f.ultimas_ignoradas ?? []) as { titulo: string; motivo: string }[]).length > 0 && (
+                      <details style={{ marginTop: 4 }}>
+                        <summary className="fraco" style={{ cursor: "pointer", fontSize: 12 }}>Ver o que ficou de fora e por quê</summary>
+                        <ul style={{ margin: "6px 0 0 16px", fontSize: 12 }}>
+                          {((f.ultimas_ignoradas ?? []) as { titulo: string; motivo: string }[]).map((i, n) => <li key={n}>{i.titulo} · <span className="fraco">{i.motivo}</span></li>)}
+                        </ul>
+                      </details>
+                    )}
                   </td>
                 </tr>
               ))}

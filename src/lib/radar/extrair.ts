@@ -27,7 +27,7 @@ const SISTEMA = [
   "Liste somente chamadas, editais ou seleções públicas; ignore notícias, menus, resultados e comunicados.",
   "Copie o endereço de cada chamada exatamente como aparece em [link: ...]. Se a chamada não tiver link na página, não a inclua.",
   "Não invente datas: use null quando a página não informar.",
-  "Não liste chamadas encerradas nem com prazo vencido. Resumo com no máximo 200 caracteres.",
+  "Liste também as que parecem encerradas, marcando a situação; o sistema decide o que descartar. Resumo com no máximo 200 caracteres.",
 ].join("\n");
 
 /**
@@ -36,14 +36,15 @@ const SISTEMA = [
  */
 export async function extrairChamadas(
   pagina: PaginaTexto,
-  fonte: { nome: string; agencia: string },
+  fonte: { nome: string; agencia: string; somenteAbertas?: boolean },
   hoje: string,
   chamar: ChamarModelo = chamarClaude,
-): Promise<{ chamadas: ChamadaEncontrada[]; descartadas: number }> {
-  if (!pagina.texto.trim()) return { chamadas: [], descartadas: 0 };
+): Promise<{ chamadas: ChamadaEncontrada[]; descartadas: number; ignoradas: { titulo: string; motivo: string }[] }> {
+  if (!pagina.texto.trim()) return { chamadas: [], descartadas: 0, ignoradas: [] };
+  const aviso = fonte.somenteAbertas ? " Esta página reúne apenas chamadas abertas: marque situacao \"aberta\" salvo texto explícito de encerramento." : "";
   const { dados } = await chamar({
     sistema: SISTEMA,
-    instrucao: `Página: ${fonte.nome} (${fonte.agencia}). Data de hoje: ${hoje}. Liste as chamadas na ferramenta registrar_chamadas.`,
+    instrucao: `Página: ${fonte.nome} (${fonte.agencia}). Data de hoje: ${hoje}. Liste as chamadas na ferramenta registrar_chamadas.${aviso}`,
     anexos: [{ tipo: "texto", texto: pagina.texto, titulo: fonte.nome }],
     ferramenta: { nome: "registrar_chamadas", descricao: "Registra as chamadas encontradas na página", esquema: esquemaJson(EsquemaListagem) },
     modelo: modeloRapido(),
@@ -56,12 +57,19 @@ export async function extrairChamadas(
   const invalidos = brutos.length - lista.length;
   const vistas = new Set<string>();
   const chamadas: ChamadaEncontrada[] = [];
+  const ignoradas: { titulo: string; motivo: string }[] = [];
   for (const c of lista) {
     const url = c.url.trim();
-    const valida = pagina.links.has(url) && c.situacao !== "encerrada" && !(c.prazo && c.prazo < hoje) && !vistas.has(url);
-    if (!valida) continue;
+    // Em página só de abertas, a palavra do modelo não basta para descartar: só um prazo vencido.
+    const motivo = !pagina.links.has(url) ? "link não encontrado na página"
+      : vistas.has(url) ? "repetida"
+      : c.prazo && c.prazo < hoje ? `prazo vencido (${c.prazo})`
+      : c.situacao === "encerrada" && !fonte.somenteAbertas ? "marcada como encerrada"
+      : null;
+    if (motivo) { ignoradas.push({ titulo: c.titulo.slice(0, 160), motivo }); continue; }
     vistas.add(url);
     chamadas.push({ titulo: c.titulo, url, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo });
   }
-  return { chamadas, descartadas: lista.length - chamadas.length + invalidos };
+  if (invalidos) ignoradas.push({ titulo: `${invalidos} item(ns)`, motivo: "resposta do modelo incompleta" });
+  return { chamadas, descartadas: lista.length - chamadas.length + invalidos, ignoradas };
 }

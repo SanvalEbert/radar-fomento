@@ -171,3 +171,23 @@ describe("extração tolerante", () => {
     expect(r.descartadas).toBe(2);
   });
 });
+
+describe("páginas que listam só chamadas abertas", () => {
+  const pagina = htmlParaTexto(`<a href="/c35">Chamada 35/2026 Desinformação</a><a href="/c20">Chamada 20/2026 antiga</a>`, "https://cnpq.br/");
+  const falso: ChamarModelo = async () => ({ modelo: "r", dados: { chamadas: [
+    { titulo: "Chamada 35/2026 Desinformação", url: "https://cnpq.br/c35", situacao: "encerrada", prazo: null, publicado_em: null, resumo: null },
+    { titulo: "Chamada 20/2026 antiga", url: "https://cnpq.br/c20", situacao: "aberta", prazo: "2026-11-30", publicado_em: null, resumo: null },
+  ] } });
+
+  it("mantém a chamada sem prazo mesmo que o modelo a julgue encerrada, e registra o motivo de cada descarte", async () => {
+    const r = await extrairChamadas(pagina, { nome: "CNPq", agencia: "CNPq", somenteAbertas: true }, "2026-12-16", falso);
+    expect(r.chamadas.map((c) => c.url)).toEqual(["https://cnpq.br/c35"]);
+    expect(r.ignoradas).toEqual([{ titulo: "Chamada 20/2026 antiga", motivo: "prazo vencido (2026-11-30)" }]);
+  });
+
+  it("em página mista, a marcação de encerrada descarta", async () => {
+    const r = await extrairChamadas(pagina, { nome: "X", agencia: "X" }, "2026-12-16", falso);
+    expect(r.chamadas).toEqual([]);
+    expect(r.ignoradas.map((i) => i.motivo)).toEqual(["marcada como encerrada", "prazo vencido (2026-11-30)"]);
+  });
+});

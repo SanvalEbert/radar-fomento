@@ -8,9 +8,9 @@ import { buscarTopicosFT, type ParametrosFT } from "./funding-tenders";
 import { buscarFinep } from "./finep";
 import { montarListagem, type ParametrosSitemap } from "./sitemap";
 
-export interface Fonte { id: number; nome: string; agencia: string; url: string; tipo?: "pagina" | "ft_api" | "finep_api" | "sitemap"; parametros?: ParametrosFT & Partial<ParametrosSitemap> }
+export interface Fonte { id: number; nome: string; agencia: string; url: string; tipo?: "pagina" | "ft_api" | "finep_api" | "sitemap"; parametros?: ParametrosFT & Partial<ParametrosSitemap> & { somente_abertas?: boolean } }
 
-export interface ResultadoFonte { fonte: string; status: "ok" | "erro"; novas: number; atualizadas: number; mensagem: string }
+export interface ResultadoFonte { fonte: string; status: "ok" | "erro"; novas: number; atualizadas: number; mensagem: string; ignoradas?: { titulo: string; motivo: string }[] }
 
 export interface Dependencias { buscar?: Buscar; chamar?: ChamarModelo; hoje?: string }
 
@@ -36,6 +36,8 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
   try {
     let chamadas: { titulo: string; url: string; prazo: string | null; publicado_em: string | null; resumo: string | null }[];
     let descartadas = 0;
+    let ignoradas: { titulo: string; motivo: string }[] = [];
+    const alvo = { ...fonte, somenteAbertas: Boolean(fonte.parametros?.somente_abertas) };
     if (fonte.tipo === "ft_api") {
       chamadas = await buscarTopicosFT(fonte.parametros ?? {}, hoje, deps.buscar);
     } else if (fonte.tipo === "finep_api") {
@@ -45,12 +47,12 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
       if (!p?.sitemap || !p?.prefixo) throw new Error("Fonte do tipo sitemap sem os parâmetros sitemap e prefixo.");
       const listagem = await montarListagem(p, hoje, deps.buscar);
       if (!listagem.links.size) throw new Error("Nenhuma chamada recente no sitemap da fonte.");
-      ({ chamadas, descartadas } = await extrairChamadas(listagem, fonte, hoje, deps.chamar ?? chamarClaude));
+      ({ chamadas, descartadas, ignoradas } = await extrairChamadas(listagem, alvo, hoje, deps.chamar ?? chamarClaude));
     } else {
       const pagina = await baixar(fonte.url, deps.buscar);
       if (ehPdf(pagina.tipo, pagina.bytes)) throw new Error("O endereço da fonte aponta para um PDF, não para uma página de listagem.");
       const texto = htmlParaTexto(decodificarHtml(pagina.bytes, pagina.tipo), pagina.urlFinal);
-      ({ chamadas, descartadas } = await extrairChamadas(texto, fonte, hoje, deps.chamar ?? chamarClaude));
+      ({ chamadas, descartadas, ignoradas } = await extrairChamadas(texto, alvo, hoje, deps.chamar ?? chamarClaude));
     }
 
     // Busca as já conhecidas pela fonte (uma lista longa de URLs no filtro estoura o tamanho da requisição).
@@ -69,11 +71,11 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
       if (error) throw new Error(`Gravação: ${error.message}`);
     }
     const novas = linhas.filter((l) => !conhecidas.has(l.url)).length;
-    resultado = { ...base, status: "ok", novas, atualizadas: linhas.length - novas, mensagem: `${linhas.length} chamadas abertas (${novas} novas)${descartadas ? `; ${descartadas} ignoradas por estarem encerradas, vencidas ou sem link na página` : ""}.` };
+    resultado = { ...base, status: "ok", ignoradas, novas, atualizadas: linhas.length - novas, mensagem: `${linhas.length} chamadas abertas (${novas} novas)${descartadas ? `; ${descartadas} ignoradas por estarem encerradas, vencidas ou sem link na página` : ""}.` };
   } catch (e) {
     resultado = { ...base, status: "erro", mensagem: (e as Error).message };
   }
-  await db.from("fontes").update({ ultima_coleta: new Date().toISOString(), ultimo_status: resultado.status, ultima_mensagem: resultado.mensagem, itens_ultima_coleta: resultado.novas + resultado.atualizadas }).eq("id", fonte.id);
+  await db.from("fontes").update({ ultima_coleta: new Date().toISOString(), ultimo_status: resultado.status, ultima_mensagem: resultado.mensagem, itens_ultima_coleta: resultado.novas + resultado.atualizadas, ultimas_ignoradas: resultado.ignoradas ?? [] }).eq("id", fonte.id);
   return resultado;
 }
 
