@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ETAPAS, destinoEtapa, etapaValida, type Etapa } from "@/lib/jornada";
 
-export function Jornada({ etapa, editalId, radar = false, minuta = false, formato = "barra" }: {
-  etapa?: Etapa; editalId?: string; radar?: boolean; minuta?: boolean; formato?: "menu" | "barra";
+export function Jornada({ etapa, editalId, radar = false, minuta = false }: {
+  etapa?: Etapa; editalId?: string; radar?: boolean; minuta?: boolean;
 }) {
   const [atual, setAtual] = useState<Etapa | undefined>(etapa);
 
@@ -20,7 +20,7 @@ export function Jornada({ etapa, editalId, radar = false, minuta = false, format
   }, [etapa, editalId, minuta]);
 
   return (
-    <div className={formato === "menu" ? "jornada-menu" : "jornada-barra"} aria-label="Jornada de oportunidades">
+    <nav className="jornada-barra" aria-label="Jornada de oportunidades">
       <Link href="/radar" className={radar ? "ativo" : ""} aria-current={radar ? "step" : undefined}>
         <span className="jornada-numero">01</span><span>Radar diário · Início</span>
       </Link>
@@ -35,6 +35,6 @@ export function Jornada({ etapa, editalId, radar = false, minuta = false, format
           <Link key={e.id} href={href} className={ativo ? "ativo" : ""} aria-current={ativo ? "step" : undefined}>{conteudo}</Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

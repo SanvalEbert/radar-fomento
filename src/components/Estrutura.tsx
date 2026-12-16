@@ -11,11 +11,9 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
   return (
     <div className="app">
       <nav className="menu" aria-label="Principal">
-        <div className="logo"><img src="/logo-senai-cimatec.png" alt="SENAI CIMATEC Universidade" /></div>
+        <div className="marca-institucional"><img src="/logo-senai-cimatec.png" alt="Universidade SENAI CIMATEC" width={317} height={147} /></div>
         <div className="nome">Radar de Fomento</div>
         <div className="status">Pesquisa, desenvolvimento e inovação</div>
-        <div className="menu-grupo">Fluxo de oportunidades</div>
-        <Jornada formato="menu" radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalId} minuta={minuta} />
         <div className="menu-grupo">Gestão da base</div>
         <Link href="/pesquisadores" className={ativa === "pesquisadores" ? "ativo" : ""} aria-current={ativa === "pesquisadores" ? "page" : undefined}>Pesquisadores e competências</Link>
         {papel === "editor" && (
@@ -36,7 +34,7 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
           </div>
         ) : (
           <>
-            {(ativa === "radar" || ativa === "editais") && <Jornada radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalId} minuta={minuta} />}
+            <Jornada radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalId} minuta={minuta} />
             {children}
             <NavegacaoFlutuante />
           </>

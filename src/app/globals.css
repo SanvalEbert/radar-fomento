@@ -11,8 +11,10 @@ a:hover { color: #ffa27a; }
 :focus-visible { outline: 2px solid var(--laranja-texto); outline-offset: 2px; }
 .app { display: flex; flex-wrap: wrap; min-height: 100vh; }
 .menu { flex: 1 1 220px; max-width: 260px; background: var(--menu); border-right: 1px solid var(--linha); padding: 24px 16px; display: flex; flex-direction: column; gap: 2px; }
-.menu .logo { background: #fff; padding: 8px 12px; align-self: flex-start; margin-bottom: 16px; }
-.menu .logo img { height: 44px; width: auto; display: block; }
+.marca-institucional { background: #fff; padding: 4px 6px; min-width: 0; }
+.marca-institucional img { width: 100%; max-width: 220px; height: auto; display: block; margin: 0 auto; }
+.menu .marca-institucional { align-self: stretch; margin: 0 0 16px; }
+.entrada .marca-institucional { align-self: center; width: min(100%, 220px); }
 .menu .nome { font-weight: 600; font-size: 20px; padding: 0 12px; }
 .menu .status { font-family: var(--mono); font-size: 11px; color: var(--laranja-texto); padding: 4px 12px 18px; border-bottom: 1px solid var(--linha); margin-bottom: 12px; }
 .menu a, .menu span.item { display: block; padding: 11px 12px; color: var(--texto-2); text-decoration: none; border-left: 2px solid transparent; }
@@ -72,14 +74,12 @@ details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }
 
 /* Navegação da jornada e controles do Radar Diário. */
 .menu-grupo { font-size: 11px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; padding: 12px 12px 5px; }
-.jornada-menu { display: flex; flex-direction: column; gap: 2px; }
-.jornada-menu a { display: flex; align-items: center; gap: 9px; }
 .jornada-numero { font: 11px var(--mono); color: var(--texto-3); flex: 0 0 auto; }
 .jornada-barra { display: flex; flex-wrap: wrap; gap: 8px; }
 .jornada-barra a { flex: 1 1 145px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 48px; text-decoration: none; color: var(--texto-2); background: var(--cartao); border: 1px solid var(--linha-forte); }
 .jornada-barra a:hover { background: var(--cartao-2); color: var(--texto); }
 .jornada-barra a.ativo { border-color: var(--laranja); background: var(--cartao-2); color: #fff; }
-.jornada-menu a.ativo .jornada-numero, .jornada-barra a.ativo .jornada-numero { color: var(--laranja-texto); }
+.jornada-barra a.ativo .jornada-numero { color: var(--laranja-texto); }
 .radar-controles { display: flex; flex-direction: column; gap: 10px; }
 .radar-modos { display: flex; flex-wrap: wrap; gap: 8px; }
 .botao.secundario.selecionado { background: var(--cartao-2); border-color: var(--azul-claro); }
