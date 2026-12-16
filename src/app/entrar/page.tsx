@@ -8,8 +8,8 @@ export default function Entrar() {
   return (
     <div className="entrada">
       <form action={acao}>
-        <div style={{ background: "#fff", padding: "8px 12px", alignSelf: "flex-start" }}>
-          <img src="/logo-senai-cimatec.png" alt="SENAI CIMATEC Universidade" style={{ height: 48, display: "block" }} />
+        <div className="marca-institucional">
+          <img src="/logo-senai-cimatec.png" alt="Universidade SENAI CIMATEC" width={317} height={147} />
         </div>
         <div>
           <div className="rotulo">Universidade SENAI CIMATEC</div>
