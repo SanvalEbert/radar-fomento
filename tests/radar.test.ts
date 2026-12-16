@@ -11,7 +11,8 @@ const HTML = `<html><head><title>x</title><script>var a = "<a href='/falso'>fals
 <nav><a href="/menu">Menu</a></nav>
 <h2>Chamadas abertas</h2>
 <div><a href="/cnpq/chamada-30-2026">Chamada Pública CNPq Nº 30/2026 &ndash; Inteligência Artificial</a><p>Inscrições: 19/08/2026</p></div>
-<div><a href="https://www.gov.br/cnpq/chamada-21.pdf">Edital da Chamada 21/2026</a> <a href="/anexo-1.pdf">Anexo I</a></div>
+<div><a href="https://www.gov.br/cnpq/chamada-21.pdf">Edital da Chamada 21/2026</a> <a href="/anexo-1.pdf">Anexo I</a> (prazo encerrado em 10/01/2026)</div>
+<p>Submissão até 30/12/2026.</p>
 <a href="mailto:x@y.br">contato</a>
 </body></html>`;
 
@@ -179,7 +180,7 @@ describe("extração tolerante", () => {
 });
 
 describe("páginas que listam só chamadas abertas", () => {
-  const pagina = htmlParaTexto(`<a href="/c35">Chamada 35/2026 Desinformação</a><a href="/c20">Chamada 20/2026 antiga</a>`, "https://cnpq.br/");
+  const pagina = htmlParaTexto(`<a href="/c35">Chamada 35/2026 Desinformação</a><a href="/c20">Chamada 20/2026 antiga</a> inscrições até 30/11/2026`, "https://cnpq.br/");
   const falso: ChamarModelo = async () => ({ modelo: "r", dados: { chamadas: [
     { titulo: "Chamada 35/2026 Desinformação", url: "https://cnpq.br/c35", situacao: "encerrada", prazo: null, publicado_em: null, resumo: null },
     { titulo: "Chamada 20/2026 antiga", url: "https://cnpq.br/c20", situacao: "aberta", prazo: "2026-11-30", publicado_em: null, resumo: null },
@@ -195,5 +196,28 @@ describe("páginas que listam só chamadas abertas", () => {
     const r = await extrairChamadas(pagina, { nome: "X", agencia: "X" }, "2026-12-16", falso);
     expect(r.chamadas).toEqual([]);
     expect(r.ignoradas.map((i) => i.motivo)).toEqual(["marcada como encerrada", "prazo vencido (2026-11-30)"]);
+  });
+});
+
+import { dataAparece } from "@/lib/radar/extrair";
+
+describe("prazo só vale se estiver escrito na página", () => {
+  it("reconhece os formatos usuais em português, francês e inglês", () => {
+    expect(dataAparece("Inscrições até 30/01/2027.", "2027-01-30")).toBe(true);
+    expect(dataAparece("prazo: 5/3/2027", "2027-03-05")).toBe(true);
+    expect(dataAparece("Submissão até 12 de março de 2027", "2027-03-12")).toBe(true);
+    expect(dataAparece("Clôture le 1er décembre 2026 à 13h", "2026-12-01")).toBe(true);
+    expect(dataAparece("Deadline: January 14, 2027", "2027-01-14")).toBe(true);
+    expect(dataAparece("Publicado em 15/12/2026", "2026-03-31")).toBe(false);
+  });
+
+  it("anula o prazo inventado e mantém a chamada", async () => {
+    const pagina = htmlParaTexto(`<a href="/c35">Chamada CNPq 35/2026</a> Publicado em 15/12/2026`, "https://cnpq.br/");
+    const falso: ChamarModelo = async () => ({ modelo: "r", dados: { chamadas: [
+      { titulo: "Chamada CNPq 35/2026", url: "https://cnpq.br/c35", situacao: "aberta", prazo: "2026-03-31", publicado_em: null, resumo: null },
+    ] } });
+    const r = await extrairChamadas(pagina, { nome: "CNPq", agencia: "CNPq", somenteAbertas: true }, "2026-12-16", falso);
+    expect(r.chamadas).toHaveLength(1);
+    expect(r.chamadas[0]!.prazo).toBeNull();
   });
 });
