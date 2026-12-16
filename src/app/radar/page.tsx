@@ -2,14 +2,14 @@ import { mensagemAmigavel } from "@/lib/mensagens";
 import { Estrutura } from "@/components/Estrutura";
 import { AcoesOportunidade, RodarVarredura } from "@/components/AcoesRadar";
 import { sessaoAtual } from "@/lib/supabase/servidor";
-import { modoRadar, filtroDaConsulta } from "@/lib/radar/visualizacao";
+import { modoRadar, filtroDaConsulta, areaRadar, filtroAreaRadar, linkRadar } from "@/lib/radar/visualizacao";
 import { dataBr, indice } from "@/lib/formato";
 
 export const dynamic = "force-dynamic";
 
 const POR_GRUPO = 15;
 
-type Busca = { mostrar?: string; agencia?: string; consulta?: string };
+type Busca = { mostrar?: string; agencia?: string; consulta?: string; area?: string };
 
 export default async function Radar({ searchParams }: { searchParams: Promise<Busca> }) {
   const filtros = await searchParams;
@@ -29,16 +29,18 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   // O modo da consulta é apenas uma visualização: nunca apaga oportunidades do banco.
   const { data: ultima, error: erroColeta } = await db.from("coletas").select("iniciada_em, terminada_em, origem").not("terminada_em", "is", null).order("iniciada_em", { ascending: false }).limit(1).maybeSingle();
   const modo = modoRadar(filtros.consulta, ultima);
+  const areaId = areaRadar(filtros.area);
   const filtroConsulta = filtroDaConsulta(modo, ultima);
   let consulta = db.from("oportunidades").select("id, titulo, url, agencia, prazo, resumo, triagem, areas_triagem, status, edital_id, mensagem, primeira_coleta");
   if (mostrar === "abertas") consulta = consulta.neq("status", "descartada").or(`prazo.is.null,prazo.gte.${hoje}`);
   if (mostrar === "descartadas") consulta = consulta.eq("status", "descartada");
   if (filtros.agencia) consulta = consulta.eq("agencia", filtros.agencia);
+  if (areaId !== null) consulta = consulta.contains("areas_triagem", filtroAreaRadar(areaId));
   if (filtroConsulta.consultar && filtroConsulta.intervalo) consulta = consulta.gte("ultima_coleta", filtroConsulta.intervalo.iniciada_em).lte("ultima_coleta", filtroConsulta.intervalo.terminada_em);
-  const [{ data: ops, error }, { data: fontes }, { data: areas }] = await Promise.all([
+  const [{ data: ops, error }, { data: fontes }, { data: areas, error: erroAreas }] = await Promise.all([
     !filtroConsulta.consultar ? Promise.resolve({ data: [], error: null }) : consulta.order("triagem", { ascending: false }).order("prazo", { ascending: true, nullsFirst: false }).limit(5000),
     db.from("fontes").select("id, nome, agencia, url, ativa, ultima_coleta, ultimo_status, ultima_mensagem, itens_ultima_coleta, observacao, ultimas_ignoradas").order("ativa", { ascending: false }).order("id"),
-    db.from("areas_competencia").select("id, nome"),
+    db.from("areas_competencia").select("id, nome").order("nome"),
   ]);
   if (error) return <div className="aviso">Não foi possível carregar o radar: {error.message}</div>;
   const nomeArea = new Map((areas ?? []).map((a) => [a.id as number, a.nome as string]));
@@ -51,8 +53,8 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   const porAgencia = new Map<string, typeof lista>();
   for (const o of lista) porAgencia.set(o.agencia as string, [...(porAgencia.get(o.agencia as string) ?? []), o]);
   const grupos = [...porAgencia.entries()].sort((a, b) => (ordemFontes.get(a[0]) ?? 99) - (ordemFontes.get(b[0]) ?? 99));
-  const link = (m: string, a?: string) => `/radar?mostrar=${m}${a ? `&agencia=${encodeURIComponent(a)}` : ""}&consulta=${modo}`;
-  const limparFiltros = `/radar?consulta=${modo}`;
+  const link = (m: string, a?: string, area: number | null = areaId) => linkRadar(modo, m, a, area);
+  const limparFiltros = linkRadar(modo);
 
   return (
     <>
@@ -70,12 +72,35 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
       {erroColeta && <div className="aviso" role="alert">Não foi possível consultar o registro da última varredura. Use o histórico de oportunidades ou tente novamente.</div>}
       <div className="radar-controles">
         <nav aria-label="Visualização de resultados" className="radar-modos">
-          <a href="/radar?consulta=ultima" className={`botao secundario${modo === "ultima" ? " selecionado" : ""}`} aria-current={modo === "ultima" ? "page" : undefined}>Última consulta</a>
-          <a href="/radar?consulta=historico" className={`botao secundario${modo === "historico" ? " selecionado" : ""}`} aria-current={modo === "historico" ? "page" : undefined}>Histórico de oportunidades</a>
+          <a href={linkRadar("ultima", mostrar, filtros.agencia, areaId)} className={`botao secundario${modo === "ultima" ? " selecionado" : ""}`} aria-current={modo === "ultima" ? "page" : undefined}>Última consulta</a>
+          <a href={linkRadar("historico", mostrar, filtros.agencia, areaId)} className={`botao secundario${modo === "historico" ? " selecionado" : ""}`} aria-current={modo === "historico" ? "page" : undefined}>Histórico de oportunidades</a>
           <a href="/radar?consulta=limpa" className="botao secundario" aria-current={modo === "limpa" ? "page" : undefined}>Limpar resultados</a>
         </nav>
         <p className="fraco" style={{ margin: 0, fontSize: 13 }}>{modo === "limpa" ? "Visualização limpa. Nenhum registro, edital ou minuta foi excluído." : modo === "ultima" ? "Oportunidades identificadas ou atualizadas na última varredura concluída." : "Oportunidades acumuladas nas varreduras; editais descartados e vencidos ficam acessíveis nos filtros."}</p>
       </div>
+
+      {modo !== "limpa" && (
+        <section className="caixa filtro-competencia" aria-label="Busca por área de competência">
+          <form method="get" action="/radar" className="filtros">
+            <input type="hidden" name="consulta" value={modo} />
+            <input type="hidden" name="mostrar" value={mostrar} />
+            {filtros.agencia && <input type="hidden" name="agencia" value={filtros.agencia} />}
+            <div className="filtro-competencia-campo">
+              <label htmlFor="area-radar">Área de competência</label>
+              <select id="area-radar" name="area" defaultValue={areaId ?? ""} disabled={!!erroAreas}>
+                <option value="">Todas as áreas de competência</option>
+                {(areas ?? []).map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+              </select>
+            </div>
+            <button type="submit" className="botao" disabled={!!erroAreas}>Buscar por área</button>
+            {areaId !== null && <a href={link(mostrar, filtros.agencia, null)} className="botao secundario">Limpar área</a>}
+          </form>
+          {erroAreas ? <p className="fraco" role="alert">Não foi possível carregar as áreas de competência.</p> : <p className="fraco" style={{ fontSize: 13, margin: "10px 0 0" }}>
+            {areaId !== null ? <><strong>{nomeArea.get(areaId) ?? "Área selecionada"}</strong> · {lista.length} {lista.length === 1 ? "oportunidade encontrada" : "oportunidades encontradas"}. </> : null}
+            A busca usa a classificação preliminar do título e do resumo da chamada; a aderência detalhada é avaliada em Ler edital.
+          </p>}
+        </section>
+      )}
 
       {modo !== "limpa" && <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
         {[
@@ -105,7 +130,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
         const altas = itens.filter((o) => Number(o.triagem) >= 0.5).length;
         const proximo = itens.map((o) => o.prazo).filter((p): p is string => !!p && p >= hoje).sort()[0];
         return (
-          <details key={agencia} className="caixa grupo" style={{ padding: 0 }} open={grupos.length <= 3 || altas > 0}>
+          <details key={agencia} className="caixa grupo" style={{ padding: 0 }} open={areaId !== null || grupos.length <= 3 || altas > 0}>
             <summary>
               <span className="grupo-nome">{agencia}</span>
               <span className="mono fraco" style={{ fontSize: 12 }}>
@@ -118,13 +143,13 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
                 <tbody>
                   {(filtros.agencia ? itens : itens.slice(0, POR_GRUPO)).map((o) => {
                     const d = o.prazo ? dias(hoje, o.prazo) : null;
-                    const areasOp = ((o.areas_triagem ?? []) as { area_id: number }[]).map((a) => nomeArea.get(a.area_id)).filter(Boolean);
+                    const areasOp = ((o.areas_triagem ?? []) as { area_id: number }[]).filter((a) => nomeArea.has(a.area_id));
                     return (
                       <tr key={o.id}>
                         <th scope="row" style={{ fontWeight: 500 }}>
                           <a href={o.url} target="_blank" rel="noreferrer" style={{ color: "var(--texto)", textDecoration: "none" }}>{o.titulo}</a>
                           {o.resumo && <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{o.resumo}</div>}
-                          {areasOp.length > 0 && <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>{areasOp.map((a) => <span key={a} className="tag" style={{ fontSize: 11 }}>{a}</span>)}</div>}
+                          {areasOp.length > 0 && <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>{areasOp.map((a) => <a key={a.area_id} href={link(mostrar, filtros.agencia, a.area_id)} className={`tag${a.area_id === areaId ? " ativa" : ""}`} style={{ fontSize: 11 }} title="Buscar oportunidades desta área">{nomeArea.get(a.area_id)}</a>)}</div>}
                           {o.mensagem && papel !== "editor" && <div style={{ fontSize: 12, color: "var(--laranja-texto)", fontWeight: 400, marginTop: 4 }}>{mensagemAmigavel(o.mensagem)}</div>}
                         </th>
                         <td className="mono" style={{ fontSize: 13, color: d !== null && d <= 7 ? "var(--laranja-texto)" : undefined }}>
@@ -147,7 +172,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
           </details>
         );
       })}
-      {!grupos.length && <div className="caixa fraco">{modo === "limpa" ? (papel === "editor" ? "Pronto para uma nova consulta. Use Nova consulta para buscar editais novamente." : "Selecione Última consulta ou Histórico de oportunidades para ver os registros.") : `Nenhuma chamada neste filtro. ${papel === "editor" ? "Use Nova consulta para buscar chamadas abertas." : ""}`}</div>}
+      {!grupos.length && <div className="caixa fraco">{modo === "limpa" ? (papel === "editor" ? "Pronto para uma nova consulta. Use Nova consulta para buscar editais novamente." : "Selecione Última consulta ou Histórico de oportunidades para ver os registros.") : areaId !== null ? "Nenhuma oportunidade encontrada para esta área e os filtros ativos. Tente limpar a agência, selecionar o histórico ou escolher outra área." : `Nenhuma chamada neste filtro. ${papel === "editor" ? "Use Nova consulta para buscar chamadas abertas." : ""}`}</div>}
 
       <section className="caixa" id="fontes">
         <h2 style={{ marginBottom: 12 }}>Fontes</h2>

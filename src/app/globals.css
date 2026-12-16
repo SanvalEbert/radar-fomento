@@ -96,3 +96,7 @@ details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }
   main { padding-bottom: 85px; }
   .navegacao-flutuante { flex-direction: row; bottom: 10px; right: 10px; }
 }
+
+.filtro-competencia { margin: 0; }
+.filtro-competencia-campo { flex: 1 1 270px; min-width: 0; max-width: 510px; }
+.filtro-competencia-campo select { width: 100%; max-width: 100%; }
