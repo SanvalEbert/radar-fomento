@@ -1,0 +1,122 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Anexo, ChamarModelo } from "@/lib/ia/modelo";
+import { chamarClaude } from "@/lib/ia/modelo";
+import { sha256 } from "@/lib/importacao/importar";
+import { extrairTexto } from "@/lib/documentos/texto";
+import { calcularMatch, type EditalParaMatch, type PesquisadorParaMatch } from "@/lib/match/calcular";
+import { gerarMinuta, type EditalParaMinuta } from "@/lib/minuta/gerar";
+import { lerEdital } from "./ler";
+
+const ACEITOS = ["pdf", "docx", "txt"] as const;
+
+function falhou(erro: { message: string } | null, contexto: string) {
+  if (erro) throw new Error(`${contexto}: ${erro.message}`);
+}
+
+export async function anexoDoArquivo(nome: string, bytes: Uint8Array): Promise<Anexo> {
+  const ext = nome.toLowerCase().split(".").pop() as (typeof ACEITOS)[number];
+  if (!ACEITOS.includes(ext)) throw new Error("Envie o arquivo em PDF, Word (.docx) ou texto (.txt).");
+  if (ext === "pdf") return { tipo: "pdf", base64: Buffer.from(bytes).toString("base64"), titulo: nome };
+  const texto = await extrairTexto(ext === "docx" ? "docx" : "texto", bytes);
+  if (!texto.trim()) throw new Error("Não foi possível extrair texto do arquivo.");
+  return { tipo: "texto", texto, titulo: nome };
+}
+
+async function guardarArquivo(db: SupabaseClient, nome: string, bytes: Uint8Array, tipo: "edital" | "projeto", enviadoPor: string | null) {
+  const hash = await sha256(bytes);
+  const { data: existente } = await db.from("documentos").select("id").eq("sha256", hash).maybeSingle();
+  if (existente) return { id: existente.id as string, novo: false };
+  const caminho = `${tipo}s/${new Date().getFullYear()}/${hash.slice(0, 16)}-${nome.normalize("NFKD").replace(/[^\w.-]+/g, "_").slice(-80)}`;
+  const { error: eUp } = await db.storage.from("documentos").upload(caminho, bytes, { upsert: true });
+  falhou(eUp, "Falha ao guardar o arquivo");
+  const { data, error } = await db.from("documentos").insert({ tipo, nome_arquivo: nome, storage_path: caminho, sha256: hash, tamanho_bytes: bytes.byteLength, enviado_por: enviadoPor, status: "processado" }).select("id").single();
+  falhou(error, "Falha ao registrar o documento");
+  return { id: data!.id as string, novo: true };
+}
+
+export async function importarEdital(
+  db: SupabaseClient,
+  arquivo: { nome: string; bytes: Uint8Array },
+  enviadoPor: string | null,
+  chamar: ChamarModelo = chamarClaude,
+): Promise<{ editalId: string; jaExistia: boolean }> {
+  if (arquivo.bytes.byteLength > 20 * 1024 * 1024) throw new Error("Arquivo acima de 20 MB.");
+  const anexo = await anexoDoArquivo(arquivo.nome, arquivo.bytes);
+  const doc = await guardarArquivo(db, arquivo.nome, arquivo.bytes, "edital", enviadoPor);
+  if (!doc.novo) {
+    const { data: ja } = await db.from("editais").select("id").eq("documento_id", doc.id).maybeSingle();
+    if (ja) return { editalId: ja.id as string, jaExistia: true };
+  }
+  const { data: areas, error: eA } = await db.from("areas_competencia").select("id, nome, escopo").order("ordem");
+  falhou(eA, "Leitura da taxonomia");
+  const lido = await lerEdital(anexo, areas ?? [], chamar);
+  const { modelo, observacoes, ...campos } = lido;
+  const { data, error } = await db
+    .from("editais")
+    .insert({ ...campos, documento_id: doc.id, modelo_leitura: modelo, lido_em: new Date().toISOString(), resumo: [campos.resumo, ...observacoes.map((o) => `Atenção: ${o}`)].join("\n") })
+    .select("id")
+    .single();
+  falhou(error, "Gravação do edital");
+  await recalcularMatch(db, data!.id as string);
+  return { editalId: data!.id as string, jaExistia: false };
+}
+
+export async function recalcularMatch(db: SupabaseClient, editalId: string) {
+  const [{ data: edital, error: eE }, { data: pessoas, error: eP }, { data: areas }, { data: producoes }] = await Promise.all([
+    db.from("editais").select("areas_relacionadas, palavras_chave, linhas_tematicas, elegibilidade").eq("id", editalId).single(),
+    db.from("pesquisadores").select("id, nome, instituicao, formacao, confianca_perfil, lattes_atualizado_em, areas_principais, subcompetencias, metodos_tecnologias, dominios_aplicacao, evidencias, resumo_lattes, pesquisador_competencias(area_id, score, score_sugerido)").eq("ativo", true),
+    db.from("areas_competencia").select("id, nome"),
+    db.from("producoes").select("pesquisador_id, titulo, ano, palavras_chave"),
+  ]);
+  falhou(eE, "Leitura do edital");
+  falhou(eP, "Leitura dos pesquisadores");
+  const porPessoa = new Map<string, PesquisadorParaMatch["producoes"]>();
+  for (const pr of producoes ?? []) {
+    const lista = porPessoa.get(pr.pesquisador_id) ?? [];
+    lista.push({ titulo: pr.titulo, ano: pr.ano, palavras_chave: pr.palavras_chave });
+    porPessoa.set(pr.pesquisador_id, lista);
+  }
+  const entrada: PesquisadorParaMatch[] = (pessoas ?? []).map((p) => ({
+    id: p.id, nome: p.nome, instituicao: p.instituicao, formacao: p.formacao, confianca_perfil: p.confianca_perfil, lattes_atualizado_em: p.lattes_atualizado_em,
+    textos: [p.areas_principais, p.subcompetencias, p.metodos_tecnologias, p.dominios_aplicacao, p.evidencias, p.resumo_lattes],
+    producoes: porPessoa.get(p.id) ?? [],
+    competencias: p.pesquisador_competencias ?? [],
+  }));
+  const candidatos = calcularMatch(edital as EditalParaMatch, entrada, new Map((areas ?? []).map((a) => [a.id as number, a.nome as string])));
+  const { error: eDel } = await db.from("edital_candidatos").delete().eq("edital_id", editalId).not("pesquisador_id", "in", `(${candidatos.map((c) => c.pesquisador_id).join(",") || "00000000-0000-0000-0000-000000000000"})`);
+  falhou(eDel, "Limpeza dos candidatos");
+  if (candidatos.length) {
+    const { error } = await db.from("edital_candidatos").upsert(
+      candidatos.map((c) => ({ edital_id: editalId, ...c, calculado_em: new Date().toISOString() })),
+      { onConflict: "edital_id,pesquisador_id" },
+    );
+    falhou(error, "Gravação dos candidatos");
+  }
+  return candidatos.length;
+}
+
+export async function criarMinuta(
+  db: SupabaseClient,
+  editalId: string,
+  arquivo: { nome: string; bytes: Uint8Array },
+  enviadoPor: string | null,
+  chamar: ChamarModelo = chamarClaude,
+) {
+  const anexo = await anexoDoArquivo(arquivo.nome, arquivo.bytes);
+  const { data: edital, error } = await db
+    .from("editais")
+    .select("titulo, objetivo, linhas_tematicas, criterios_avaliacao, secoes_formulario, documentos_exigidos, elegibilidade, valores, vigencia_meses")
+    .eq("id", editalId)
+    .single();
+  falhou(error, "Leitura do edital");
+  const doc = await guardarArquivo(db, arquivo.nome, arquivo.bytes, "projeto", enviadoPor);
+  const minuta = await gerarMinuta(edital as EditalParaMinuta, anexo, chamar);
+  const { data, error: eM } = await db
+    .from("minutas")
+    .insert({ edital_id: editalId, projeto_documento_id: doc.id, titulo_projeto: minuta.titulo_projeto, secoes: minuta.secoes, alertas: minuta.alertas, modelo: minuta.modelo })
+    .select("id")
+    .single();
+  falhou(eM, "Gravação da minuta");
+  await db.from("editais").update({ status: "minuta_em_preparo" }).eq("id", editalId).eq("status", "em_analise");
+  return data!.id as string;
+}

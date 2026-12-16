@@ -9,8 +9,8 @@ Sistema multiagente que conecta editais de fomento às competências dos pesquis
 
 | Fase | Entrega | Situação |
 |---|---|---|
-| 1 | Base de pesquisadores: banco, importação da planilha, de currículos Lattes e de documentos | em andamento |
-| 2 | Leitor de editais, minuta de submissão e match pesquisador × edital | próxima |
+| 1 | Base de pesquisadores: banco, importação da planilha, de currículos Lattes e de documentos | no ar |
+| 2 | Leitor de editais, minuta de submissão e match pesquisador × edital | no ar (requer ANTHROPIC_API_KEY) |
 | 3 | Radar diário dos portais e alertas pelo cronograma | depois |
 
 ## O que já funciona (fase 1)
@@ -22,6 +22,13 @@ Sistema multiagente que conecta editais de fomento às competências dos pesquis
   - **PDF, Word e texto**: o texto é extraído e vinculado ao pesquisador (escolhido no envio ou identificado por Lattes, ORCID, e-mail ou nome completo). Se houver dúvida, o documento fica em revisão.
   - O mesmo arquivo não é importado duas vezes (controle por hash SHA-256).
 - **Consulta** em `/pesquisadores`: busca, filtro por competência e confiança do perfil, cobertura por área e página de perfil com notas, produções e documentos.
+
+## Fase 2: editais, match e minuta
+
+- **Leitor de editais** (`/editais`): o editor envia o PDF; o modelo extrai objetivo, linhas temáticas, requisitos, valores, seções do formulário, cronograma e as áreas da taxonomia que o edital pede. A saída é validada por esquema.
+- **Match**: aderência de 0 a 1 por pesquisador (70% notas nas áreas do edital, 30% termos no perfil e na produção recente), com justificativa, pendências de elegibilidade e papel sugerido. Cada indicação pode ser marcada como correta ou incorreta.
+- **Minuta**: o editor envia o texto do projeto; o sistema compara com o edital seção por seção (o que pede, o que o projeto tem, ajuste e texto proposto) e confere limites de caracteres.
+- **Cronograma e alertas**: marcos do edital com dias restantes; submissão fica urgente a 7 dias.
 
 ## Acesso e segurança
 

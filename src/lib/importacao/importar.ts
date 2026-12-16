@@ -19,7 +19,7 @@ interface Contagem { criados: number; atualizados: number; pesquisadorId: string
 
 const TAMANHO_MAXIMO = 20 * 1024 * 1024;
 
-async function sha256(dados: Uint8Array): Promise<string> {
+export async function sha256(dados: Uint8Array): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", new Uint8Array(dados));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

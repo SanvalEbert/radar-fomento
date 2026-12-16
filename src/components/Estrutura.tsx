@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sessaoAtual } from "@/lib/supabase/servidor";
 
-type Secao = "pesquisadores" | "importar";
+type Secao = "pesquisadores" | "importar" | "editais";
 
 export async function Estrutura({ ativa, children }: { ativa: Secao; children: React.ReactNode }) {
   const { user, papel } = await sessaoAtual();
@@ -10,14 +10,13 @@ export async function Estrutura({ ativa, children }: { ativa: Secao; children: R
       <nav className="menu" aria-label="Principal">
         <div className="logo"><img src="/logo-senai-cimatec.png" alt="SENAI CIMATEC Universidade" /></div>
         <div className="nome">Radar de Fomento</div>
-        <div className="status">● fase 1 · base de pesquisadores</div>
+        <div className="status">● fase 2 · editais e match</div>
         <Link href="/pesquisadores" className={ativa === "pesquisadores" ? "ativo" : ""} aria-current={ativa === "pesquisadores" ? "page" : undefined}>Pesquisadores</Link>
         {papel === "editor" && (
           <Link href="/importar" className={ativa === "importar" ? "ativo" : ""} aria-current={ativa === "importar" ? "page" : undefined}>Importar Lattes e documentos</Link>
         )}
-        <span className="item">Radar de editais<small>FASE 3</small></span>
-        <span className="item">Edital e candidatos<small>FASE 2</small></span>
-        <span className="item">Minuta de submissão<small>FASE 2</small></span>
+        <Link href="/editais" className={ativa === "editais" ? "ativo" : ""} aria-current={ativa === "editais" ? "page" : undefined}>Editais, candidatos e minutas</Link>
+        <span className="item">Radar diário de editais<small>FASE 3</small></span>
         <div className="rodape">
           {user?.email}
           <br />

@@ -1,0 +1,50 @@
+import Anthropic from "@anthropic-ai/sdk";
+
+export type Anexo =
+  | { tipo: "pdf"; base64: string; titulo: string }
+  | { tipo: "texto"; texto: string; titulo: string };
+
+export interface PedidoEstruturado {
+  sistema: string;
+  instrucao: string;
+  anexos: Anexo[];
+  ferramenta: { nome: string; descricao: string; esquema: Record<string, unknown> };
+  maxTokens?: number;
+}
+
+/** Chama o modelo e devolve o objeto que ele preencheu na ferramenta. Injetável para os testes. */
+export type ChamarModelo = (pedido: PedidoEstruturado) => Promise<{ dados: unknown; modelo: string }>;
+
+export class SemChaveDaApiError extends Error {
+  constructor() {
+    super("A chave da API da Anthropic não está configurada (ANTHROPIC_API_KEY na Vercel).");
+  }
+}
+
+export function modeloPadrao() {
+  return process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+}
+
+export const chamarClaude: ChamarModelo = async (pedido) => {
+  if (!process.env.ANTHROPIC_API_KEY) throw new SemChaveDaApiError();
+  const cliente = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 240_000 });
+  const modelo = modeloPadrao();
+  const conteudo: Anthropic.ContentBlockParam[] = pedido.anexos.map((a) =>
+    a.tipo === "pdf"
+      ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: a.base64 }, title: a.titulo }
+      : { type: "document", source: { type: "text", media_type: "text/plain", data: a.texto }, title: a.titulo },
+  );
+  conteudo.push({ type: "text", text: pedido.instrucao });
+  const resposta = await cliente.messages.create({
+    model: modelo,
+    max_tokens: pedido.maxTokens ?? 12_000,
+    system: pedido.sistema,
+    tools: [{ name: pedido.ferramenta.nome, description: pedido.ferramenta.descricao, input_schema: pedido.ferramenta.esquema as Anthropic.Tool.InputSchema }],
+    tool_choice: { type: "tool", name: pedido.ferramenta.nome },
+    messages: [{ role: "user", content: conteudo }],
+  });
+  const uso = resposta.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+  if (!uso) throw new Error("O modelo não devolveu a estrutura pedida.");
+  if (resposta.stop_reason === "max_tokens") throw new Error("A resposta do modelo foi cortada por tamanho. Tente um arquivo menor.");
+  return { dados: uso.input, modelo };
+};
