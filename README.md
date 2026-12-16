@@ -1,0 +1,64 @@
+# Radar de Fomento
+
+Sistema multiagente que conecta editais de fomento às competências dos pesquisadores da Universidade SENAI CIMATEC.
+
+**Problema.** Ler editais, mapear quem tem as competências exigidas, adequar o projeto ao formulário e acompanhar prazos é um trabalho manual e repetitivo que leva dias.
+**Pergunta de pesquisa.** Como reduzir o tempo e o esforço entre a publicação de um edital e a formação de uma proposta aderente, a partir das competências dos pesquisadores?
+
+## Fases
+
+| Fase | Entrega | Situação |
+|---|---|---|
+| 1 | Base de pesquisadores: banco, importação da planilha, de currículos Lattes e de documentos | em andamento |
+| 2 | Leitor de editais, minuta de submissão e match pesquisador × edital | próxima |
+| 3 | Radar diário dos portais e alertas pelo cronograma | depois |
+
+## O que já funciona (fase 1)
+
+- **Base no Supabase** com 32 pesquisadores, 11 áreas de competência e a matriz de notas 0 a 3, carregadas da planilha *Base de Dados - Pesquisadores*.
+- **Importação** pela tela `/importar` (somente editores):
+  - **Lattes** (`.xml` ou `.zip` exportado da Plataforma Lattes): cria ou atualiza o pesquisador (pelo identificador Lattes, ORCID ou nome), grava formação, produções, projetos e orientações sem duplicar, e calcula uma **nota sugerida** por área com os títulos que a sustentam. A nota sugerida nunca substitui a nota validada.
+  - **Planilha** (`.xlsx` no modelo da base, abas Perfis, Matriz Competências e Taxonomia): inclui novos perfis e atualiza os existentes. Notas editadas à mão (`origem = manual`) não são sobrescritas.
+  - **PDF, Word e texto**: o texto é extraído e vinculado ao pesquisador (escolhido no envio ou identificado por Lattes, ORCID, e-mail ou nome completo). Se houver dúvida, o documento fica em revisão.
+  - O mesmo arquivo não é importado duas vezes (controle por hash SHA-256).
+- **Consulta** em `/pesquisadores`: busca, filtro por competência e confiança do perfil, cobertura por área e página de perfil com notas, produções e documentos.
+
+## Acesso e segurança
+
+- Entrada por link enviado ao e-mail. Só e-mails cadastrados na tabela `membros` recebem o link.
+- Papéis: `leitor` consulta; `editor` consulta e importa.
+- Todas as tabelas têm RLS: visitantes e usuários que não são membros não leem nada. Arquivos originais ficam no bucket privado `documentos`.
+- A verificação das regras está em `supabase/testes/regras_de_acesso.sql`.
+- Os dados de pesquisadores são pessoais (LGPD). A planilha de origem não fica no repositório.
+
+Para incluir alguém, rode no SQL Editor do Supabase:
+
+```sql
+insert into public.membros (email, nome, papel) values ('pessoa@senaicimatec.edu.br', 'Nome', 'leitor');
+```
+
+## Desenvolvimento
+
+```bash
+cp .env.example .env.local   # preencha a chave publicável do Supabase
+npm install
+npm run dev                  # http://localhost:3000
+npm test                     # testes unitários
+npm run typecheck
+```
+
+Estrutura:
+
+```
+src/lib/lattes/        leitura do XML do Lattes (zip, ISO-8859-1) e parser
+src/lib/planilha/      leitura da planilha de pesquisadores
+src/lib/competencias/  nota sugerida por área a partir da produção
+src/lib/documentos/    extração de texto e identificação do pesquisador
+src/lib/importacao/    gravação no banco (sem duplicar)
+src/app/               telas e rota /api/importar
+supabase/migrations/   esquema, regras de acesso e bucket
+scripts/               carga inicial da planilha via SQL
+tests/                 testes (dados fictícios)
+```
+
+Decisões de arquitetura em `docs/decisoes/`.

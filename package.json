@@ -1,0 +1,37 @@
+{
+  "name": "radar-fomento",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Radar de Fomento: sistema multiagente que conecta editais de fomento às competências dos pesquisadores da Universidade SENAI CIMATEC",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "@types/react-dom": "^19.3.0",
+    "exceljs": "^4.4.0",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "mammoth": "^1.13.1",
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
