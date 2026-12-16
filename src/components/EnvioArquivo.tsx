@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { preencherDestino } from "@/lib/destino";
 
 interface Props {
   endpoint: string;
@@ -9,7 +10,8 @@ interface Props {
   botao: string;
   aceita: string;
   esperando: string;
-  destino: (resposta: Record<string, string>) => string;
+  /** Endereço para onde ir depois do envio; {campo} é trocado pelo valor que a API devolveu. */
+  destino: string;
 }
 
 export function EnvioArquivo({ endpoint, rotulo, botao, aceita, esperando, destino }: Props) {
@@ -29,7 +31,7 @@ export function EnvioArquivo({ endpoint, rotulo, botao, aceita, esperando, desti
       const r = await fetch(endpoint, { method: "POST", body: form });
       const json = await r.json().catch(() => ({ erro: "Resposta inválida do servidor." }));
       if (!r.ok) throw new Error(json.erro ?? "Falha no envio.");
-      router.push(destino(json));
+      router.push(preencherDestino(destino, json));
       router.refresh();
     } catch (e) {
       setErro((e as Error).message);

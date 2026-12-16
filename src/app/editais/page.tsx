@@ -36,7 +36,7 @@ async function Conteudo() {
             botao="Ler edital"
             aceita=".pdf,.docx,.txt"
             esperando="Lendo o edital e calculando os candidatos. Isso leva de 1 a 3 minutos; não feche a página."
-            destino={(r) => `/editais/${r.editalId}`}
+            destino="/editais/{editalId}"
           />
         </section>
       )}

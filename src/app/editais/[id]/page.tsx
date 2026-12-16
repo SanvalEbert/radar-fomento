@@ -149,7 +149,7 @@ async function Conteudo({ id }: { id: string }) {
               botao="Gerar minuta"
               aceita=".pdf,.docx,.txt"
               esperando="Comparando o projeto com o edital, seção por seção. Isso leva de 1 a 3 minutos."
-              destino={(r) => `/editais/${id}/minuta/${r.minutaId}`}
+              destino={`/editais/${id}/minuta/{minutaId}`}
             />
           </div>
         )}
