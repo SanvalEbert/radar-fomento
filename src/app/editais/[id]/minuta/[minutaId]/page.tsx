@@ -13,7 +13,7 @@ const SITUACAO = { pronta: ["Pronta", "azul"], ajustar: ["Ajustar", "forte"], fa
 
 export default async function MinutaPagina({ params }: { params: Promise<{ id: string; minutaId: string }> }) {
   const { id, minutaId } = await params;
-  return <Estrutura ativa="editais"><Conteudo id={id} minutaId={minutaId} /></Estrutura>;
+  return <Estrutura ativa="editais" etapa="minuta" editalId={id} minuta><Conteudo id={id} minutaId={minutaId} /></Estrutura>;
 }
 
 async function Conteudo({ id, minutaId }: { id: string; minutaId: string }) {
@@ -27,10 +27,11 @@ async function Conteudo({ id, minutaId }: { id: string; minutaId: string }) {
     <>
       <header className="cabecalho">
         <div>
-          <div className="rotulo"><Link href={`/editais/${id}`} style={{ textDecoration: "none" }}>Edital</Link> › minuta · {prontas} de {secoes.length} seções prontas</div>
+          <div className="rotulo"><Link href={`/editais/${id}#minuta`} style={{ textDecoration: "none" }}>Edital</Link> › minuta · {prontas} de {secoes.length} seções prontas</div>
           <h1>Minuta de submissão</h1>
           <p style={{ margin: "8px 0 0", color: "var(--texto-2)" }}>{m.titulo_projeto} → {m.editais?.titulo}</p>
         </div>
+        <Link className="botao secundario" href={`/editais/${id}#cronograma`}>Ver cronograma e alertas →</Link>
       </header>
       <div style={{ height: 6, background: "var(--linha)" }}><div style={{ width: `${(prontas / Math.max(1, secoes.length)) * 100}%`, height: 6, background: "var(--laranja)" }} /></div>
       {!!m.alertas?.length && (

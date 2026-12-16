@@ -69,3 +69,30 @@ details.grupo > summary .grupo-nome { font-weight: 600; font-size: 17px; }
 details.grupo > summary .grupo-nome::before { content: "▸ "; color: var(--laranja-texto); }
 details.grupo[open] > summary .grupo-nome::before { content: "▾ "; }
 details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }
+
+/* Navegação da jornada e controles do Radar Diário. */
+.menu-grupo { font-size: 11px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; padding: 12px 12px 5px; }
+.jornada-menu { display: flex; flex-direction: column; gap: 2px; }
+.jornada-menu a { display: flex; align-items: center; gap: 9px; }
+.jornada-numero { font: 11px var(--mono); color: var(--texto-3); flex: 0 0 auto; }
+.jornada-barra { display: flex; flex-wrap: wrap; gap: 8px; }
+.jornada-barra a { flex: 1 1 145px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 48px; text-decoration: none; color: var(--texto-2); background: var(--cartao); border: 1px solid var(--linha-forte); }
+.jornada-barra a:hover { background: var(--cartao-2); color: var(--texto); }
+.jornada-barra a.ativo { border-color: var(--laranja); background: var(--cartao-2); color: #fff; }
+.jornada-menu a.ativo .jornada-numero, .jornada-barra a.ativo .jornada-numero { color: var(--laranja-texto); }
+.radar-controles { display: flex; flex-direction: column; gap: 10px; }
+.radar-modos { display: flex; flex-wrap: wrap; gap: 8px; }
+.botao.secundario.selecionado { background: var(--cartao-2); border-color: var(--azul-claro); }
+.navegacao-flutuante { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 6px; z-index: 30; }
+.navegacao-flutuante a, .navegacao-flutuante button { display: grid; place-items: center; width: 44px; height: 44px; background: var(--menu); color: var(--texto); border: 1px solid var(--linha-forte); border-radius: 6px; cursor: pointer; box-shadow: 0 2px 8px #0004; }
+.navegacao-flutuante a:hover, .navegacao-flutuante button:hover { background: var(--cartao-2); border-color: var(--laranja); }
+.navegacao-flutuante svg { width: 21px; height: 21px; }
+#analise, #match, #minuta, #cronograma, #fontes { scroll-margin-top: 18px; }
+@media (min-width: 850px) {
+  .menu { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+  main { padding-right: 76px; }
+}
+@media (max-width: 849px) {
+  main { padding-bottom: 85px; }
+  .navegacao-flutuante { flex-direction: row; bottom: 10px; right: 10px; }
+}
