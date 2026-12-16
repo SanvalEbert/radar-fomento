@@ -157,3 +157,17 @@ describe("chave da API", () => {
     expect(() => chaveDaApi("sk-ant abc")).toThrow("caractere inválido");
   });
 });
+
+describe("extração tolerante", () => {
+  it("descarta só o item malformado e mantém os outros", async () => {
+    const pagina = htmlParaTexto(`<a href="/a">Chamada A sobre IA</a><a href="/b">B</a>`, "https://ag.br/");
+    const falso: ChamarModelo = async () => ({ modelo: "r", dados: { chamadas: [
+      { titulo: "Chamada A sobre IA", url: "https://ag.br/a", situacao: "aberta", prazo: null, publicado_em: null, resumo: null },
+      { titulo: "B", url: "https://ag.br/b", situacao: "aberta", prazo: null, publicado_em: null, resumo: null },
+      { titulo: "Sem situação", url: "https://ag.br/a" },
+    ] } });
+    const r = await extrairChamadas(pagina, { nome: "x", agencia: "x" }, "2026-12-16", falso);
+    expect(r.chamadas.map((c) => c.titulo)).toEqual(["Chamada A sobre IA"]);
+    expect(r.descartadas).toBe(2);
+  });
+});

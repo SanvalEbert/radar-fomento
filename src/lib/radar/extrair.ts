@@ -5,7 +5,7 @@ import type { PaginaTexto } from "./pagina";
 
 export const EsquemaListagem = z.object({
   chamadas: z.array(z.object({
-    titulo: z.string().trim().min(5),
+    titulo: z.string().trim(),
     url: z.string().describe("Copie exatamente o endereço que aparece em [link: ...] junto da chamada"),
     situacao: z.enum(["aberta", "encerrada", "desconhecida"]),
     prazo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().describe("Fim das inscrições ou submissão, AAAA-MM-DD"),
@@ -49,7 +49,11 @@ export async function extrairChamadas(
     modelo: modeloRapido(),
     maxTokens: 16_000,
   });
-  const lista = EsquemaListagem.parse(dados).chamadas;
+  // Um item malformado não derruba a lista inteira: cada chamada é validada à parte.
+  const brutos = Array.isArray((dados as { chamadas?: unknown[] })?.chamadas) ? (dados as { chamadas: unknown[] }).chamadas : [];
+  const Item = EsquemaListagem.shape.chamadas.element;
+  const lista = brutos.flatMap((b) => { const r = Item.safeParse(b); return r.success && r.data.titulo.length >= 5 ? [r.data] : []; });
+  const invalidos = brutos.length - lista.length;
   const vistas = new Set<string>();
   const chamadas: ChamadaEncontrada[] = [];
   for (const c of lista) {
@@ -59,5 +63,5 @@ export async function extrairChamadas(
     vistas.add(url);
     chamadas.push({ titulo: c.titulo, url, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo });
   }
-  return { chamadas, descartadas: lista.length - chamadas.length };
+  return { chamadas, descartadas: lista.length - chamadas.length + invalidos };
 }
