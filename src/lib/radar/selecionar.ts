@@ -1,3 +1,4 @@
+import { mensagemAmigavel } from "@/lib/mensagens";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ChamarModelo } from "@/lib/ia/modelo";
 import { chamarClaude } from "@/lib/ia/modelo";
@@ -52,7 +53,7 @@ export async function lerOportunidade(
     await db.from("oportunidades").update({ status: "lida", edital_id: editalId }).eq("id", op.id);
     return editalId;
   } catch (e) {
-    await db.from("oportunidades").update({ status: "nova", mensagem: `Não foi possível ler: ${(e as Error).message} Envie o PDF manualmente em Editais.` }).eq("id", op.id);
+    await db.from("oportunidades").update({ status: "nova", mensagem: `Não foi possível ler: ${mensagemAmigavel(e)} Envie o PDF manualmente em Editais.` }).eq("id", op.id);
     throw e;
   }
 }

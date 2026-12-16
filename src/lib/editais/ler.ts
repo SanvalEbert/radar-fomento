@@ -13,7 +13,7 @@ export const SISTEMA_LEITOR = [
 
 export function instrucaoLeitor(areas: AreaTaxonomia[]) {
   const taxonomia = areas.map((a) => `${a.id} · ${a.nome}${a.escopo ? ` (${a.escopo})` : ""}`).join("\n");
-  return `Leia o edital anexado e preencha a ferramenta registrar_edital.\n\nTaxonomia de competências da instituição (id · nome):\n${taxonomia}`;
+  return `Leia o edital anexado e preencha todos os campos do esquema registrar_edital.\n\nTaxonomia de competências da instituição (id · nome):\n${taxonomia}`;
 }
 
 export interface EditalLido extends Edital {

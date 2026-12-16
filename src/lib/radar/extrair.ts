@@ -61,7 +61,7 @@ export async function extrairChamadas(
   const aviso = fonte.somenteAbertas ? " Esta página reúne apenas chamadas abertas: marque situacao \"aberta\" salvo texto explícito de encerramento." : "";
   const { dados } = await chamar({
     sistema: SISTEMA,
-    instrucao: `Página: ${fonte.nome} (${fonte.agencia}). Data de hoje: ${hoje}. Liste as chamadas na ferramenta registrar_chamadas.${aviso}`,
+    instrucao: `Página: ${fonte.nome} (${fonte.agencia}). Data de hoje: ${hoje}. Liste as chamadas no esquema registrar_chamadas.${aviso}`,
     anexos: [{ tipo: "texto", texto: pagina.texto, titulo: fonte.nome }],
     ferramenta: { nome: "registrar_chamadas", descricao: "Registra as chamadas encontradas na página", esquema: esquemaJson(EsquemaListagem) },
     modelo: modeloRapido(),
