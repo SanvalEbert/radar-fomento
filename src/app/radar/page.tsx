@@ -39,6 +39,10 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   const aderentes = lista.filter((o) => Number(o.triagem) >= 0.5 && o.status !== "descartada").length;
   const urgentes = lista.filter((o) => o.prazo && dias(hoje, o.prazo) <= 15 && dias(hoje, o.prazo) >= 0).length;
   const agencias = [...new Set((fontes ?? []).filter((f) => f.ativa).map((f) => f.agencia as string))];
+  const ordemFontes = new Map((fontes ?? []).map((f, i) => [f.agencia as string, i]));
+  const porAgencia = new Map<string, typeof lista>();
+  for (const o of lista) porAgencia.set(o.agencia as string, [...(porAgencia.get(o.agencia as string) ?? []), o]);
+  const grupos = [...porAgencia.entries()].sort((a, b) => (ordemFontes.get(a[0]) ?? 99) - (ordemFontes.get(b[0]) ?? 99));
   const link = (m: string, a?: string) => `/radar?mostrar=${m}${a ? `&agencia=${encodeURIComponent(a)}` : ""}`;
 
   return (
@@ -77,37 +81,48 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
         {agencias.map((a) => <a key={a} href={link(mostrar, a)} className={`tag${filtros.agencia === a ? " ativa" : ""}`}>{a}</a>)}
       </nav>
 
-      <section className="caixa" style={{ padding: 0 }}>
-        <div className="rolagem">
-          <table style={{ minWidth: 900 }}>
-            <thead><tr><th scope="col" style={{ width: "42%" }}>CHAMADA</th><th scope="col">AGÊNCIA</th><th scope="col">PRAZO</th><th scope="col">TRIAGEM</th><th scope="col">AÇÃO</th></tr></thead>
-            <tbody>
-              {lista.map((o) => {
-                const d = o.prazo ? dias(hoje, o.prazo) : null;
-                const areasOp = ((o.areas_triagem ?? []) as { area_id: number }[]).map((a) => nomeArea.get(a.area_id)).filter(Boolean);
-                return (
-                  <tr key={o.id}>
-                    <th scope="row" style={{ fontWeight: 500 }}>
-                      <a href={o.url} target="_blank" rel="noreferrer" style={{ color: "var(--texto)", textDecoration: "none" }}>{o.titulo}</a>
-                      {o.resumo && <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{o.resumo}</div>}
-                      {areasOp.length > 0 && <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>{areasOp.map((a) => <span key={a} className="tag" style={{ fontSize: 11 }}>{a}</span>)}</div>}
-                      {o.mensagem && <div style={{ fontSize: 12, color: "var(--laranja-texto)", fontWeight: 400, marginTop: 4 }}>{o.mensagem}</div>}
-                    </th>
-                    <td>{o.agencia}</td>
-                    <td className="mono" style={{ fontSize: 13, color: d !== null && d <= 7 ? "var(--laranja-texto)" : undefined }}>
-                      {o.prazo ? dataBr(o.prazo) : "não informado"}
-                      {d !== null && d >= 0 && <div className="fraco" style={{ fontSize: 11 }}>{d === 0 ? "hoje" : `${d} dias`}</div>}
-                    </td>
-                    <td className="mono" style={{ fontSize: 16, color: Number(o.triagem) >= 0.5 ? "var(--laranja-texto)" : undefined }}>{Number(o.triagem) > 0 ? indice(o.triagem) : "—"}</td>
-                    <td>{papel === "editor" ? <AcoesOportunidade id={o.id} status={o.status} editalId={o.edital_id} /> : o.edital_id ? <a href={`/editais/${o.edital_id}`}>Abrir edital</a> : "—"}</td>
-                  </tr>
-                );
-              })}
-              {!lista.length && <tr><td colSpan={5} className="fraco">Nenhuma chamada neste filtro. {papel === "editor" ? "Rode uma varredura para buscar as chamadas abertas." : ""}</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {grupos.map(([agencia, itens]) => {
+        const altas = itens.filter((o) => Number(o.triagem) >= 0.5).length;
+        const proximo = itens.map((o) => o.prazo).filter((p): p is string => !!p && p >= hoje).sort()[0];
+        return (
+          <details key={agencia} className="caixa grupo" style={{ padding: 0 }} open={grupos.length <= 3 || altas > 0}>
+            <summary>
+              <span className="grupo-nome">{agencia}</span>
+              <span className="mono fraco" style={{ fontSize: 12 }}>
+                {itens.length} {itens.length === 1 ? "chamada" : "chamadas"} · {altas} com triagem ≥ 0,50{proximo ? ` · próximo prazo ${dataBr(proximo)}` : ""}
+              </span>
+            </summary>
+            <div className="rolagem">
+              <table style={{ minWidth: 820 }}>
+                <thead><tr><th scope="col" style={{ width: "50%" }}>CHAMADA</th><th scope="col">PRAZO</th><th scope="col">TRIAGEM</th><th scope="col">AÇÃO</th></tr></thead>
+                <tbody>
+                  {itens.map((o) => {
+                    const d = o.prazo ? dias(hoje, o.prazo) : null;
+                    const areasOp = ((o.areas_triagem ?? []) as { area_id: number }[]).map((a) => nomeArea.get(a.area_id)).filter(Boolean);
+                    return (
+                      <tr key={o.id}>
+                        <th scope="row" style={{ fontWeight: 500 }}>
+                          <a href={o.url} target="_blank" rel="noreferrer" style={{ color: "var(--texto)", textDecoration: "none" }}>{o.titulo}</a>
+                          {o.resumo && <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{o.resumo}</div>}
+                          {areasOp.length > 0 && <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>{areasOp.map((a) => <span key={a} className="tag" style={{ fontSize: 11 }}>{a}</span>)}</div>}
+                          {o.mensagem && <div style={{ fontSize: 12, color: "var(--laranja-texto)", fontWeight: 400, marginTop: 4 }}>{o.mensagem}</div>}
+                        </th>
+                        <td className="mono" style={{ fontSize: 13, color: d !== null && d <= 7 ? "var(--laranja-texto)" : undefined }}>
+                          {o.prazo ? dataBr(o.prazo) : "não informado"}
+                          {d !== null && d >= 0 && <div className="fraco" style={{ fontSize: 11 }}>{d === 0 ? "hoje" : `${d} dias`}</div>}
+                        </td>
+                        <td className="mono" style={{ fontSize: 16, color: Number(o.triagem) >= 0.5 ? "var(--laranja-texto)" : undefined }}>{Number(o.triagem) > 0 ? indice(o.triagem) : "—"}</td>
+                        <td>{papel === "editor" ? <AcoesOportunidade id={o.id} status={o.status} editalId={o.edital_id} /> : o.edital_id ? <a href={`/editais/${o.edital_id}`}>Abrir edital</a> : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        );
+      })}
+      {!grupos.length && <div className="caixa fraco">Nenhuma chamada neste filtro. {papel === "editor" ? "Rode uma varredura para buscar as chamadas abertas." : ""}</div>}
 
       <section className="caixa">
         <h2 style={{ marginBottom: 12 }}>Fontes</h2>

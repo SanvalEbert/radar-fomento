@@ -5,7 +5,8 @@ import type { Buscar } from "./pagina";
  * Retorna tópicos abertos do programa-quadro 2021–2027. Não usa modelo de linguagem: os campos vêm estruturados.
  */
 const API = "https://api.tech.ec.europa.eu/search-api/prod/rest/search";
-const STATUS_ABERTO = "31094501";
+/** O portal marca como "previstas" (31094502) chamadas que já abriram; por isso as duas situações são consultadas e a decisão é pelas datas. */
+const STATUS_CONSULTADOS = ["31094501", "31094502"];
 const HORIZON_EUROPE = "43108390";
 
 export interface ParametrosFT { prefixo?: string; excluir_prefixo?: string }
@@ -41,8 +42,12 @@ export function interpretarResultados(json: unknown, p: ParametrosFT, hoje: stri
     const url = `https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/${encodeURIComponent(id.toLowerCase())}`;
     if (vistos.has(url)) continue;
     vistos.add(url);
+    if (!prazos.length) continue;
     const titulo = primeiro(m.title) ?? r.summary ?? id;
-    saida.push({ titulo: `${id} · ${titulo}`.slice(0, 300), url, prazo, publicado_em: dataIso(primeiro(m.startDate)), resumo: (primeiro(m.callTitle) ?? r.summary ?? null)?.slice(0, 600) ?? null });
+    const abertura = dataIso(primeiro(m.startDate));
+    const aviso = abertura && abertura > hoje ? `Prevista: abre em ${abertura.split("-").reverse().join("/")}. ` : "";
+    const resumo = `${aviso}${primeiro(m.callTitle) ?? r.summary ?? ""}`.trim();
+    saida.push({ titulo: `${id} · ${titulo}`.slice(0, 300), url, prazo, publicado_em: abertura, resumo: resumo ? resumo.slice(0, 600) : null });
   }
   return saida;
 }
@@ -52,17 +57,17 @@ export async function buscarTopicosFT(p: ParametrosFT, hoje: string, buscar: Bus
     bool: {
       must: [
         { terms: { type: ["1", "2", "8"] } },
-        { terms: { status: [STATUS_ABERTO] } },
+        { terms: { status: STATUS_CONSULTADOS } },
         { term: { programmePeriod: "2021 - 2027" } },
       ],
     },
   };
   const todos: TopicoFT[] = [];
-  for (let pagina = 1; pagina <= 6; pagina++) {
+  for (let pagina = 1; pagina <= 15; pagina++) {
     const corpo = new FormData();
     corpo.append("query", new Blob([JSON.stringify(consulta)], { type: "application/json" }));
     corpo.append("languages", new Blob([JSON.stringify(["en"])], { type: "application/json" }));
-    const r = await buscar(`${API}?apiKey=SEDIA&text=${encodeURIComponent(p.prefixo ? p.prefixo.replace(/-$/, "") : "*")}&pageSize=100&pageNumber=${pagina}`, { method: "POST", body: corpo, signal: AbortSignal.timeout(30_000) });
+    const r = await buscar(`${API}?apiKey=SEDIA&text=*&pageSize=100&pageNumber=${pagina}`, { method: "POST", body: corpo, signal: AbortSignal.timeout(30_000) });
     if (!r.ok) throw new Error(`Funding & Tenders respondeu ${r.status}.`);
     const json = await r.json();
     const lote = interpretarResultados(json, p, hoje);

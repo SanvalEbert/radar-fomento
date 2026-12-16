@@ -126,15 +126,32 @@ describe("Funding & Tenders (ERC e Horizon Europe)", () => {
       { metadata: { identifier: ["HORIZON-CL4-2027-DIGITAL-01-05"], title: ["AI for manufacturing"], deadlineDate: ["2026-09-01T17:00:00.000+0200", "2027-03-02T17:00:00.000+0100"], frameworkProgramme: ["43108390"] } },
       { metadata: { identifier: ["HORIZON-CL5-2026-01"], title: ["Encerrada"], deadlineDate: ["2026-04-01"], frameworkProgramme: ["43108390"] } },
       { metadata: { identifier: ["DIGITAL-2027-SKILLS"], title: ["Outro programa"], frameworkProgramme: ["43152860"] } },
+      { metadata: { identifier: ["ERC-2027-POC"], title: ["Proof of Concept"], startDate: ["2027-01-20T00:00:00.000+0000"], deadlineDate: ["2027-03-10T00:00:00.000+0000"], frameworkProgramme: ["43108390"] } },
+      { metadata: { identifier: ["HORIZON-X-SEM-PRAZO"], title: ["Sem prazo"], frameworkProgramme: ["43108390"] } },
     ],
   };
 
   it("separa ERC do restante do Horizon Europe e usa o próximo prazo ainda aberto", () => {
     const erc = interpretarResultados(json, { prefixo: "ERC-" }, "2026-12-16");
     const he = interpretarResultados(json, { excluir_prefixo: "ERC-" }, "2026-12-16");
-    expect(erc.map((t) => t.prazo)).toEqual(["2027-01-14"]);
+    expect(erc.map((t) => t.prazo)).toEqual(["2027-01-14", "2027-03-10"]);
+    expect(erc[1]!.resumo).toContain("Prevista: abre em 20/01/2027");
     expect(he).toHaveLength(1);
     expect(he[0]!.prazo).toBe("2027-03-02");
     expect(he[0]!.url).toContain("/topic-details/horizon-cl4-2027-digital-01-05");
+  });
+});
+
+import { chaveDaApi, SemChaveDaApiError } from "@/lib/ia/modelo";
+
+describe("chave da API", () => {
+  it("remove quebra de linha, espaços e aspas coladas junto com a chave", () => {
+    expect(chaveDaApi("sk-ant-abc123\n")).toBe("sk-ant-abc123");
+    expect(chaveDaApi("  sk-ant-abc123\r\n ")).toBe("sk-ant-abc123");
+    expect(chaveDaApi('"sk-ant-abc123"')).toBe("sk-ant-abc123");
+  });
+  it("explica o problema quando a chave falta ou tem caractere inválido no meio", () => {
+    expect(() => chaveDaApi(undefined)).toThrow(SemChaveDaApiError);
+    expect(() => chaveDaApi("sk-ant abc")).toThrow("caractere inválido");
   });
 });

@@ -62,3 +62,10 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 @media (max-width: 720px) { main { padding: 24px 18px; } .grade { grid-template-columns: 1fr 1fr !important; } }
 a.tag { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
 a.tag.ativa { border-color: var(--laranja); color: var(--laranja-texto); }
+details.grupo { margin-bottom: 12px; }
+details.grupo > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 14px 18px; min-height: 44px; }
+details.grupo > summary::-webkit-details-marker { display: none; }
+details.grupo > summary .grupo-nome { font-weight: 600; font-size: 17px; }
+details.grupo > summary .grupo-nome::before { content: "▸ "; color: var(--laranja-texto); }
+details.grupo[open] > summary .grupo-nome::before { content: "▾ "; }
+details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }

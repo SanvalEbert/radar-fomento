@@ -23,6 +23,17 @@ export class SemChaveDaApiError extends Error {
   }
 }
 
+/**
+ * Lê a chave da API. Espaços e quebras de linha nas pontas (comuns ao colar a chave no painel da Vercel)
+ * são removidos; um caractere inválido no meio gera uma mensagem clara em vez do erro de cabeçalho HTTP.
+ */
+export function chaveDaApi(valor = process.env.ANTHROPIC_API_KEY): string {
+  const chave = (valor ?? "").trim().replace(/^["']|["']$/g, "");
+  if (!chave) throw new SemChaveDaApiError();
+  if (!/^[\x21-\x7e]+$/.test(chave)) throw new Error("A chave da API da Anthropic (ANTHROPIC_API_KEY na Vercel) tem espaço ou caractere inválido no meio. Cole a chave de novo, sem espaços.");
+  return chave;
+}
+
 export function modeloPadrao() {
   return process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 }
@@ -33,8 +44,7 @@ export function modeloRapido() {
 }
 
 export const chamarClaude: ChamarModelo = async (pedido) => {
-  if (!process.env.ANTHROPIC_API_KEY) throw new SemChaveDaApiError();
-  const cliente = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 240_000 });
+  const cliente = new Anthropic({ apiKey: chaveDaApi(), maxRetries: 2, timeout: 240_000 });
   const modelo = pedido.modelo ?? modeloPadrao();
   const conteudo: Anthropic.ContentBlockParam[] = pedido.anexos.map((a) =>
     a.tipo === "pdf"
