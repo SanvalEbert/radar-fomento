@@ -10,6 +10,8 @@ export interface PedidoEstruturado {
   anexos: Anexo[];
   ferramenta: { nome: string; descricao: string; esquema: Record<string, unknown> };
   maxTokens?: number;
+  /** Modelo específico para este pedido; se omitido, usa o padrão. */
+  modelo?: string;
 }
 
 /** Chama o modelo e devolve o objeto que ele preencheu na ferramenta. Injetável para os testes. */
@@ -25,10 +27,15 @@ export function modeloPadrao() {
   return process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 }
 
+/** Modelo rápido para tarefas simples, como extrair a lista de chamadas de uma página. */
+export function modeloRapido() {
+  return process.env.ANTHROPIC_MODEL_RAPIDO || "claude-haiku-5-5";
+}
+
 export const chamarClaude: ChamarModelo = async (pedido) => {
   if (!process.env.ANTHROPIC_API_KEY) throw new SemChaveDaApiError();
   const cliente = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 240_000 });
-  const modelo = modeloPadrao();
+  const modelo = pedido.modelo ?? modeloPadrao();
   const conteudo: Anthropic.ContentBlockParam[] = pedido.anexos.map((a) =>
     a.tipo === "pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: a.base64 }, title: a.titulo }

@@ -31,7 +31,7 @@ export const TERMOS_PT: Record<string, string[]> = {
   "Educação / EdTech": ["educacao", "ensino", "aprendizagem", "ambiente virtual de aprendizagem", "tecnologia educacional", "formacao de professores", "treinamento", "ead"],
 };
 
-function compilar(termos: string[]): RegExp[] {
+export function compilar(termos: string[]): RegExp[] {
   return termos
     .map((t) => {
       const prefixo = t.endsWith("*");

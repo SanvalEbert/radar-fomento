@@ -69,3 +69,10 @@ tests/                 testes (dados fictícios)
 ```
 
 Decisões de arquitetura em `docs/decisoes/`.
+
+
+## Fase 3 · radar diário
+
+- `/radar`: chamadas abertas coletadas nas fontes, com triagem pelas áreas da base, prazo e situação de cada fonte. “Ler edital” baixa o edital e passa pela fase 2 (leitura, match e minuta).
+- Varredura automática todo dia às 6h (Salvador) pela Vercel Cron; editores também podem rodar à mão.
+- Variáveis novas: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` e, para e-mail, `RESEND_API_KEY` e `ALERTAS_REMETENTE`. Ver `docs/decisoes/0003-radar-diario.md`.

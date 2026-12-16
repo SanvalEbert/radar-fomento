@@ -60,3 +60,5 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .entrada form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--linha-forte); background: var(--cartao); padding: 32px; }
 .sr { position: absolute; left: -9999px; }
 @media (max-width: 720px) { main { padding: 24px 18px; } .grade { grid-template-columns: 1fr 1fr !important; } }
+a.tag { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+a.tag.ativa { border-color: var(--laranja); color: var(--laranja-texto); }
