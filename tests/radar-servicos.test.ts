@@ -53,13 +53,12 @@ describe("coleta de uma fonte", () => {
     expect(fonte.payload).toMatchObject({ ultimo_status: "ok", itens_ultima_coleta: 1 });
   });
 
-  it("não envia URL repetida ao banco quando a fonte lista a mesma chamada duas vezes", async () => {
+  it("não envia URL repetida ao banco quando o portal europeu repete a chamada entre páginas", async () => {
     const { db, ops } = dbFalso(responderPadrao());
-    const repetido: ChamarModelo = async () => ({ modelo: "r", dados: { chamadas: [
-      { titulo: "A", url: "https://agencia.gov.br/chamada/ia-2027", situacao: "aberta", prazo: null, publicado_em: null, resumo: null },
-      { titulo: "A de novo", url: "https://agencia.gov.br/chamada/ia-2027", situacao: "aberta", prazo: null, publicado_em: null, resumo: null },
-    ] } });
-    await coletarFonte(db, { id: 1, nome: "Agência", agencia: "AG", url: "https://agencia.gov.br/abertas" }, [], { buscar: async () => respostaHtml(LISTAGEM), chamar: repetido, hoje: "2026-12-16" });
+    const pagina = { totalResults: 150, results: [{ metadata: { identifier: ["HORIZON-CL4-2027-01"], title: ["IA"], deadlineDate: ["2027-03-02T17:00:00.000+0100"], frameworkProgramme: ["43108390"] } }] };
+    const buscar = async () => new Response(JSON.stringify(pagina), { headers: { "content-type": "application/json" } });
+    const r = await coletarFonte(db, { id: 9, nome: "HE", agencia: "Horizon Europe", url: "https://ec.europa.eu", tipo: "ft_api", parametros: { excluir_prefixo: "ERC-" } }, [], { buscar, hoje: "2026-12-16" });
+    expect(r.status).toBe("ok");
     expect((ops.find((o) => o.acao === "upsert")!.payload as unknown[]).length).toBe(1);
   });
 
