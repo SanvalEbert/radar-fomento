@@ -221,3 +221,15 @@ describe("prazo só vale se estiver escrito na página", () => {
     expect(r.chamadas[0]!.prazo).toBeNull();
   });
 });
+
+import { triagemPessoal } from "@/lib/radar/triagem";
+
+describe("triagem pela base de cada conta", () => {
+  const areas = [{ area_id: 1, termos: ["realidade virtual"] }];
+  it("a mesma chamada tem nota diferente conforme a base da conta", () => {
+    expect(triagemPessoal(areas, new Map([[1, 10], [2, 10]]))).toBe(1);
+    expect(triagemPessoal(areas, new Map([[1, 1], [2, 10]]))).toBe(0.55);
+    expect(triagemPessoal(areas, new Map())).toBe(0.5);
+    expect(triagemPessoal([], new Map([[1, 5]]))).toBe(0);
+  });
+});

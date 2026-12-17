@@ -80,3 +80,10 @@ Decisões de arquitetura em `docs/decisoes/`.
 ## Jornada de uso
 
 O Radar Diário é a página inicial. A última consulta concluída, a base acumulada e a opção de limpar resultados permitem alternar a visualização sem excluir registros. A jornada conecta Radar → análise → pesquisadores candidatos → minuta → cronograma; veja `docs/decisoes/0004-jornada-ux.md`.
+
+
+## Contas individuais
+
+Cada pessoa entra com Google ou com e-mail e senha e tem o próprio espaço: base de pesquisadores, editais lidos, match e minutas são privados. As chamadas coletadas são comuns; cada conta escolhe as fontes que acompanha em "Meu perfil e radar". Ver `docs/decisoes/0005-contas-individuais.md`.
+
+Para ativar o login com Google: criar um cliente OAuth no Google Cloud (tipo "Aplicativo da Web", URI de redirecionamento `https://xkjehebderqzffgvisix.supabase.co/auth/v1/callback`) e colar o ID e a chave secreta em Supabase → Authentication → Sign In / Providers → Google.

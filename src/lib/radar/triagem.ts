@@ -38,3 +38,15 @@ export function triar(texto: string, areas: AreaComCobertura[]): ResultadoTriage
     areas: encontradas.map(({ area_id, termos }) => ({ area_id, termos })),
   };
 }
+
+/**
+ * Nota da chamada para uma conta: mesma regra da view minhas_oportunidades (banco), usada pela rotina de avisos.
+ * cobertura = pesquisadores com nota 2 ou 3 em cada área, na base daquela conta.
+ */
+export function triagemPessoal(areas: { area_id: number; termos: string[] }[], cobertura: Map<number, number>): number {
+  if (!areas.length) return 0;
+  const max = Math.max(1, ...cobertura.values());
+  const melhor = Math.max(...areas.map((a) => forcaDosTermos(a.termos) * (0.5 + 0.5 * ((cobertura.get(a.area_id) ?? 0) / max))));
+  const bonus = Math.min(0.2, 0.1 * (areas.length - 1));
+  return Math.round(Math.min(1, melhor + bonus) * 1000) / 1000;
+}

@@ -26,7 +26,10 @@ describe("ler o edital de uma oportunidade", () => {
     expect(importarEdital.mock.calls[0]![1]).toMatchObject({ nome: "edital-05-2027.pdf" });
     const updates = ops.filter((o) => o.acao === "update").map((o) => [o.tabela, o.payload]);
     expect(updates).toContainEqual(["editais", { url_fonte: "https://ag.br/chamada" }]);
-    expect(updates).toContainEqual(["oportunidades", { status: "lida", edital_id: "ed1" }]);
+    // A situação fica no radar da conta (oportunidade_usuario); a chamada comum não é alterada.
+    expect(ops.some((o) => o.tabela === "oportunidades" && o.acao !== "select")).toBe(false);
+    const minhas = ops.filter((o) => o.tabela === "oportunidade_usuario" && o.acao === "upsert").map((o) => o.payload);
+    expect(minhas.at(-1)).toMatchObject({ oportunidade_id: "o1", status: "lida", edital_id: "ed1" });
   });
 
   it("usa o texto da página quando não há PDF", async () => {
@@ -41,7 +44,7 @@ describe("ler o edital de uma oportunidade", () => {
     importarEdital.mockRejectedValue(new Error("Sem chave da API."));
     const { db, ops } = dbFalso(responder);
     await expect(lerOportunidade(db, "o1", null, { buscar: async () => new Response(PDF, { headers: { "content-type": "application/pdf" } }) })).rejects.toThrow("Sem chave");
-    const ultima = ops.filter((o) => o.tabela === "oportunidades" && o.acao === "update").at(-1)!;
+    const ultima = ops.filter((o) => o.tabela === "oportunidade_usuario" && o.acao === "upsert").at(-1)!;
     expect(ultima.payload).toMatchObject({ status: "nova" });
     expect(String((ultima.payload as { mensagem: string }).mensagem)).toContain("Envie o PDF manualmente");
   });

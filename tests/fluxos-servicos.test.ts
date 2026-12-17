@@ -102,3 +102,39 @@ describe("fluxo da fase 1: importar currículo Lattes", () => {
     expect(ops.filter((o) => o.tabela === "documentos" && o.acao === "update").at(-1)!.payload).toMatchObject({ status: "erro" });
   });
 });
+
+describe("contas individuais: arquivos e uso", () => {
+  it("guarda o edital na pasta da conta e conta a leitura", async () => {
+    const { db, ops } = dbFalso((op) => {
+      if (op.tabela === "documentos" && op.acao === "insert") return { data: { id: "doc1" } };
+      if (op.tabela === "areas_competencia") return { data: AREAS };
+      if (op.tabela === "editais" && op.acao === "insert") return { data: { id: "ed1" } };
+      if (op.tabela === "editais" && op.acao === "select") return { data: { areas_relacionadas: [], palavras_chave: [], linhas_tematicas: [], elegibilidade: respostaModelo.elegibilidade } };
+      if (op.tabela === "pesquisadores") return { data: [] };
+      return { data: null };
+    });
+    await importarEdital(db, { nome: "edital.pdf", bytes: PDF }, null, async () => ({ dados: respostaModelo, modelo: "t" }));
+    expect(String(ops.find((o) => o.tabela === "storage")!.payload)).toMatch(/^conta-teste\/editals\//);
+    expect(ops.filter((o) => o.tabela.startsWith("rpc:")).map((o) => o.tabela)).toEqual(["rpc:consumir_cota"]);
+  });
+
+  it("devolve a contagem quando a leitura falha", async () => {
+    const { db, ops } = dbFalso((op) => {
+      if (op.tabela === "documentos" && op.acao === "insert") return { data: { id: "doc1" } };
+      if (op.tabela === "areas_competencia") return { data: AREAS };
+      return { data: null };
+    });
+    await expect(importarEdital(db, { nome: "edital.pdf", bytes: PDF }, null, async () => { throw new Error("modelo fora do ar"); })).rejects.toThrow("fora do ar");
+    expect(ops.filter((o) => o.tabela.startsWith("rpc:")).map((o) => o.tabela)).toEqual(["rpc:consumir_cota", "rpc:devolver_cota"]);
+  });
+
+  it("para antes de chamar o modelo se a conta passou da cota", async () => {
+    const { db } = dbFalso((op) => {
+      if (op.tabela === "documentos" && op.acao === "insert") return { data: { id: "doc1" } };
+      if (op.tabela === "areas_competencia") return { data: AREAS };
+      if (op.tabela === "rpc:consumir_cota") return { error: { message: "Limite mensal de leituras de edital atingido (15 por mês)." } };
+      return { data: null };
+    });
+    await expect(importarEdital(db, { nome: "edital.pdf", bytes: PDF }, null, async () => { throw new Error("não deveria chamar"); })).rejects.toThrow("Limite mensal");
+  });
+});

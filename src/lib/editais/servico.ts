@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Anexo, ChamarModelo } from "@/lib/ia/modelo";
 import { chamarClaude } from "@/lib/ia/modelo";
-import { sha256 } from "@/lib/importacao/importar";
+import { pastaDaConta, sha256 } from "@/lib/importacao/importar";
 import { extrairTexto } from "@/lib/documentos/texto";
 import { calcularMatch, type EditalParaMatch, type PesquisadorParaMatch } from "@/lib/match/calcular";
 import { gerarMinuta, type EditalParaMinuta } from "@/lib/minuta/gerar";
@@ -26,7 +26,7 @@ async function guardarArquivo(db: SupabaseClient, nome: string, bytes: Uint8Arra
   const hash = await sha256(bytes);
   const { data: existente } = await db.from("documentos").select("id").eq("sha256", hash).maybeSingle();
   if (existente) return { id: existente.id as string, novo: false };
-  const caminho = `${tipo}s/${new Date().getFullYear()}/${hash.slice(0, 16)}-${nome.normalize("NFKD").replace(/[^\w.-]+/g, "_").slice(-80)}`;
+  const caminho = `${await pastaDaConta(db)}/${tipo}s/${new Date().getFullYear()}/${hash.slice(0, 16)}-${nome.normalize("NFKD").replace(/[^\w.-]+/g, "_").slice(-80)}`;
   const { error: eUp } = await db.storage.from("documentos").upload(caminho, bytes, { upsert: true });
   falhou(eUp, "Falha ao guardar o arquivo");
   const { data, error } = await db.from("documentos").insert({ tipo, nome_arquivo: nome, storage_path: caminho, sha256: hash, tamanho_bytes: bytes.byteLength, enviado_por: enviadoPor, status: "processado" }).select("id").single();
@@ -49,7 +49,16 @@ export async function importarEdital(
   }
   const { data: areas, error: eA } = await db.from("areas_competencia").select("id, nome, escopo").order("ordem");
   falhou(eA, "Leitura da taxonomia");
-  const lido = await lerEdital(anexo, areas ?? [], chamar);
+  // Conta o uso (bloqueia só se a conta tiver cota definida) e devolve se a leitura falhar.
+  const { error: eCota } = await db.rpc("consumir_cota", { p_tipo: "leituras" });
+  if (eCota) throw new Error(eCota.message);
+  let lido: Awaited<ReturnType<typeof lerEdital>>;
+  try {
+    lido = await lerEdital(anexo, areas ?? [], chamar);
+  } catch (e) {
+    await db.rpc("devolver_cota", { p_tipo: "leituras" });
+    throw e;
+  }
   const { modelo, observacoes, ...campos } = lido;
   const { data, error } = await db
     .from("editais")
@@ -110,7 +119,15 @@ export async function criarMinuta(
     .single();
   falhou(error, "Leitura do edital");
   const doc = await guardarArquivo(db, arquivo.nome, arquivo.bytes, "projeto", enviadoPor);
-  const minuta = await gerarMinuta(edital as EditalParaMinuta, anexo, chamar);
+  const { error: eCota } = await db.rpc("consumir_cota", { p_tipo: "minutas" });
+  if (eCota) throw new Error(eCota.message);
+  let minuta: Awaited<ReturnType<typeof gerarMinuta>>;
+  try {
+    minuta = await gerarMinuta(edital as EditalParaMinuta, anexo, chamar);
+  } catch (e) {
+    await db.rpc("devolver_cota", { p_tipo: "minutas" });
+    throw e;
+  }
   const { data, error: eM } = await db
     .from("minutas")
     .insert({ edital_id: editalId, projeto_documento_id: doc.id, titulo_projeto: minuta.titulo_projeto, secoes: minuta.secoes, alertas: minuta.alertas, modelo: minuta.modelo })

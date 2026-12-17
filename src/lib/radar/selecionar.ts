@@ -28,10 +28,14 @@ export async function lerOportunidade(
   enviadoPor: string | null,
   deps: { buscar?: Buscar; chamar?: ChamarModelo } = {},
 ): Promise<string> {
-  const { data: op, error } = await db.from("oportunidades").select("id, url, titulo, edital_id").eq("id", oportunidadeId).single();
+  const { data: op, error } = await db.from("oportunidades").select("id, url, titulo").eq("id", oportunidadeId).single();
   if (error || !op) throw new Error("Oportunidade não encontrada.");
-  if (op.edital_id) return op.edital_id as string;
-  await db.from("oportunidades").update({ status: "selecionada", mensagem: null }).eq("id", op.id);
+  // A situação da chamada é de cada conta (oportunidade_usuario); a chamada em si é comum a todos.
+  const { data: minha } = await db.from("oportunidade_usuario").select("edital_id").eq("oportunidade_id", op.id).maybeSingle();
+  if (minha?.edital_id) return minha.edital_id as string;
+  const marcar = (dados: Record<string, unknown>) =>
+    db.from("oportunidade_usuario").upsert({ oportunidade_id: op.id, ...dados, atualizado_em: new Date().toISOString() }, { onConflict: "dono_id,oportunidade_id" });
+  await marcar({ status: "selecionada", mensagem: null });
   try {
     const pagina = await baixar(op.url, deps.buscar);
     let arquivo: { nome: string; bytes: Uint8Array };
@@ -50,10 +54,10 @@ export async function lerOportunidade(
     }
     const { editalId } = await importarEdital(db, arquivo, enviadoPor, deps.chamar ?? chamarClaude);
     await db.from("editais").update({ url_fonte: op.url }).eq("id", editalId);
-    await db.from("oportunidades").update({ status: "lida", edital_id: editalId }).eq("id", op.id);
+    await marcar({ status: "lida", edital_id: editalId, mensagem: null });
     return editalId;
   } catch (e) {
-    await db.from("oportunidades").update({ status: "nova", mensagem: `Não foi possível ler: ${mensagemAmigavel(e)} Envie o PDF manualmente em Editais.` }).eq("id", op.id);
+    await marcar({ status: "nova", mensagem: `Não foi possível ler: ${mensagemAmigavel(e)} Envie o PDF manualmente em Editais.` });
     throw e;
   }
 }

@@ -21,7 +21,7 @@ function dias(de: string, ate: string) {
 }
 
 async function Conteudo({ filtros }: { filtros: Busca }) {
-  const { db, papel } = await sessaoAtual();
+  const { db, papel, admin } = await sessaoAtual();
   if (!papel) return null;
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia" }).format(new Date());
   const mostrar = filtros.mostrar === "descartadas" ? "descartadas" : filtros.mostrar === "todas" ? "todas" : "abertas";
@@ -31,7 +31,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   const modo = modoRadar(filtros.consulta, ultima);
   const areaId = areaRadar(filtros.area);
   const filtroConsulta = filtroDaConsulta(modo, ultima);
-  let consulta = db.from("oportunidades").select("id, titulo, url, agencia, prazo, resumo, triagem, areas_triagem, status, edital_id, mensagem, primeira_coleta");
+  let consulta = db.from("minhas_oportunidades").select("id, titulo, url, agencia, prazo, resumo, triagem, areas_triagem, status, edital_id, mensagem, primeira_coleta");
   if (mostrar === "abertas") consulta = consulta.neq("status", "descartada").or(`prazo.is.null,prazo.gte.${hoje}`);
   if (mostrar === "descartadas") consulta = consulta.eq("status", "descartada");
   if (filtros.agencia) consulta = consulta.eq("agencia", filtros.agencia);
@@ -66,7 +66,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
             Varredura automática todo dia às 6h (Salvador). Última: {ultima ? `${new Date(ultima.iniciada_em).toLocaleString("pt-BR", { timeZone: "America/Bahia" })} (${ultima.origem})` : "nenhuma ainda"}.
           </p>
         </div>
-        {papel === "editor" && <RodarVarredura />}
+        {admin && <RodarVarredura />}
       </header>
 
       {erroColeta && <div className="aviso" role="alert">Não foi possível consultar o registro da última varredura. Use o histórico de oportunidades ou tente novamente.</div>}
@@ -172,7 +172,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
           </details>
         );
       })}
-      {!grupos.length && <div className="caixa fraco">{modo === "limpa" ? (papel === "editor" ? "Pronto para uma nova consulta. Use Nova consulta para buscar editais novamente." : "Selecione Última consulta ou Histórico de oportunidades para ver os registros.") : areaId !== null ? "Nenhuma oportunidade encontrada para esta área e os filtros ativos. Tente limpar a agência, selecionar o histórico ou escolher outra área." : `Nenhuma chamada neste filtro. ${papel === "editor" ? "Use Nova consulta para buscar chamadas abertas." : ""}`}</div>}
+      {!grupos.length && <div className="caixa fraco">{modo === "limpa" ? (admin ? "Pronto para uma nova consulta. Use Nova consulta para buscar editais novamente." : "Selecione Última consulta ou Histórico de oportunidades para ver os registros.") : areaId !== null ? "Nenhuma oportunidade encontrada para esta área e os filtros ativos. Tente limpar a agência, selecionar o histórico ou escolher outra área." : `Nenhuma chamada neste filtro. ${admin ? "Use Nova consulta para buscar chamadas abertas." : "A varredura das fontes roda todo dia às 6h."}`}</div>}
 
       <section className="caixa" id="fontes">
         <h2 style={{ marginBottom: 12 }}>Fontes</h2>

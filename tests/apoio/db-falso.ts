@@ -28,6 +28,13 @@ export function dbFalso(responder: Responder) {
     };
     return b;
   };
-  const storage = { from: () => ({ upload: async () => ({ error: null }) }) };
-  return { db: { from, storage } as unknown as SupabaseClient, ops };
+  const storage = { from: () => ({ upload: async (caminho: string) => { ops.push({ tabela: "storage", acao: "insert", payload: caminho, filtros: [] }); return { error: null }; } }) };
+  const auth = { getUser: async () => ({ data: { user: { id: "conta-teste" } }, error: null }) };
+  const rpc = async (nome: string, args: unknown) => {
+    const op: Operacao = { tabela: `rpc:${nome}`, acao: "select", payload: args, filtros: [] };
+    ops.push(op);
+    const r = responder(op);
+    return { data: r.data ?? null, error: r.error ?? null };
+  };
+  return { db: { from, storage, auth, rpc } as unknown as SupabaseClient, ops };
 }

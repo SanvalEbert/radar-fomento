@@ -19,6 +19,13 @@ interface Contagem { criados: number; atualizados: number; pesquisadorId: string
 
 const TAMANHO_MAXIMO = 20 * 1024 * 1024;
 
+/** Pasta da conta no armazenamento: cada conta só lê e grava dentro da própria pasta (regra do bucket). */
+export async function pastaDaConta(db: SupabaseClient): Promise<string> {
+  const { data } = await db.auth.getUser();
+  if (!data.user) throw new Error("Sessão expirada. Entre de novo.");
+  return data.user.id;
+}
+
 export async function sha256(dados: Uint8Array): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", new Uint8Array(dados));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -238,7 +245,7 @@ export async function importarArquivo(
   if (repetido) await db.from("documentos").delete().eq("id", repetido.id);
 
   const nomeSeguro = arquivo.nome.normalize("NFKD").replace(/[^\w.-]+/g, "_").slice(-80);
-  const caminho = `${new Date().getFullYear()}/${hash.slice(0, 16)}-${nomeSeguro}`;
+  const caminho = `${await pastaDaConta(db)}/${new Date().getFullYear()}/${hash.slice(0, 16)}-${nomeSeguro}`;
   const { error: eUp } = await db.storage.from("documentos").upload(caminho, arquivo.bytes, { upsert: Boolean(repetido) });
   if (eUp) return { ...base, status: "erro", mensagem: `Falha ao guardar o arquivo: ${eUp.message}` };
 

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { exigirEditor, respostaDeErro } from "@/lib/api";
+import { exigirAdmin, respostaDeErro } from "@/lib/api";
 import { coletarTodas } from "@/lib/radar/coletar";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 export async function POST() {
-  const r = await exigirEditor();
+  const r = await exigirAdmin();
   if ("erro" in r) return r.erro;
   try {
     const c = await coletarTodas(r.sessao.db, "manual");

@@ -45,9 +45,11 @@ describe("coleta de uma fonte", () => {
     });
     expect(r).toMatchObject({ status: "ok", novas: 1, atualizadas: 0 });
     const upsert = ops.find((o) => o.tabela === "oportunidades" && o.acao === "upsert")!;
-    const linhas = upsert.payload as { url: string; triagem: number; agencia: string }[];
+    const linhas = upsert.payload as { url: string; agencia: string; areas_triagem: { area_id: number }[]; triagem?: number }[];
     expect(linhas).toHaveLength(1);
-    expect(linhas[0]).toMatchObject({ url: "https://agencia.gov.br/chamada/ia-2027", agencia: "AG", triagem: 1 });
+    // A chamada é comum a todas as contas: grava as áreas encontradas; a nota é calculada por conta (view minhas_oportunidades).
+    expect(linhas[0]).toMatchObject({ url: "https://agencia.gov.br/chamada/ia-2027", agencia: "AG", areas_triagem: [{ area_id: 2 }] });
+    expect(linhas[0]!.triagem).toBeUndefined();
     expect(upsert.filtros).toContainEqual(["opcoes", { onConflict: "url" }]);
     const fonte = ops.find((o) => o.tabela === "fontes" && o.acao === "update")!;
     expect(fonte.payload).toMatchObject({ ultimo_status: "ok", itens_ultima_coleta: 1 });
@@ -96,41 +98,57 @@ describe("varredura de todas as fontes", () => {
   });
 });
 
-describe("avisos diários", () => {
-  const responder = (jaEnviadas: string[] = [], editores = ["a@x.br"]) => (op: Operacao) => {
-    if (op.tabela === "editais") return { data: [
-      { id: "e1", titulo: "Edital A", prazo_submissao: "2026-12-23", status: "em_analise" },
-      { id: "e2", titulo: "Edital B", prazo_submissao: "2026-12-20", status: "em_analise" },
-      { id: "e3", titulo: "Edital C", prazo_submissao: "2026-12-17", status: "minuta_em_preparo" },
+describe("avisos diários por conta", () => {
+  const responder = (jaEnviadas: string[] = []) => (op: Operacao) => {
+    if (op.tabela === "perfis") return { data: [
+      { id: "ana", email: "ana@x.br", fontes_desligadas: [] },
+      { id: "bia", email: "bia@y.br", fontes_desligadas: [3] },
     ] };
-    if (op.tabela === "oportunidades") return { data: [{ id: "o1", titulo: "Nova IA", agencia: "CNPq", prazo: "2027-02-01", triagem: 0.8 }] };
+    if (op.tabela === "editais") return { data: [
+      { id: "e1", dono_id: "ana", titulo: "Edital A", prazo_submissao: "2026-12-23", status: "em_analise" },
+      { id: "e2", dono_id: "ana", titulo: "Edital B", prazo_submissao: "2026-12-20", status: "em_analise" },
+      { id: "e3", dono_id: "bia", titulo: "Edital C", prazo_submissao: "2026-12-17", status: "minuta_em_preparo" },
+    ] };
+    if (op.tabela === "oportunidades") return { data: [
+      { id: "o1", fonte_id: 3, titulo: "Realidade virtual na indústria", agencia: "CNPq", prazo: "2027-02-01", areas_triagem: [{ area_id: 1, termos: ["realidade virtual"] }] },
+      { id: "o2", fonte_id: 4, titulo: "Chamada genérica", agencia: "FINEP", prazo: null, areas_triagem: [{ area_id: 2, termos: ["dados"] }] },
+    ] };
+    if (op.tabela === "pesquisador_competencias") return { data: [
+      { dono_id: "ana", area_id: 1, pesquisador_id: "p1" }, { dono_id: "ana", area_id: 1, pesquisador_id: "p2" },
+      { dono_id: "bia", area_id: 1, pesquisador_id: "p9" },
+    ] };
+    if (op.tabela === "oportunidade_usuario") return { data: [] };
     if (op.tabela === "alertas_enviados" && op.acao === "select") return { data: jaEnviadas.map((chave) => ({ chave })) };
-    if (op.tabela === "membros") return { data: editores.map((email) => ({ email })) };
     return { data: null };
   };
 
-  it("avisa prazos a 7 e 1 dia, ignora 4 dias, e resume as chamadas novas", async () => {
+  it("cada conta recebe só os prazos dos seus editais e as chamadas das fontes que segue", async () => {
     const { db } = dbFalso(responder());
-    const avisos = await montarAvisos(db, "2026-12-16", "https://radar");
-    expect(avisos.map((a) => a.chave)).toEqual(["prazo:e1:7", "prazo:e3:1", "novas:2026-12-16"]);
-    expect(avisos[2]!.linhas[0]).toContain("prazo 01/02/2027");
+    const contas = await montarAvisos(db, "2026-12-16", "https://radar");
+    const ana = contas.find((c) => c.donoId === "ana")!;
+    const bia = contas.find((c) => c.donoId === "bia")!;
+    expect(ana.avisos.map((a) => a.chave)).toEqual(["ana:prazo:e1:7", "ana:novas:2026-12-16"]);
+    expect(ana.avisos[1]!.linhas[0]).toContain("prazo 01/02/2027");
+    // Bia desligou a fonte 3: não recebe a chamada o1; recebe o prazo do próprio edital.
+    expect(bia.avisos.map((a) => a.chave)).toEqual(["bia:prazo:e3:1"]);
   });
 
-  it("envia um e-mail aos editores e não repete aviso já enviado", async () => {
-    const { db, ops } = dbFalso(responder(["prazo:e1:7"]));
-    const avisos = await montarAvisos(db, "2026-12-16", "https://radar");
+  it("envia um e-mail por conta, para o e-mail da própria conta, sem repetir aviso", async () => {
+    const { db, ops } = dbFalso(responder(["ana:prazo:e1:7"]));
+    const contas = await montarAvisos(db, "2026-12-16", "https://radar");
     const enviados: Parameters<EnviarEmail>[0][] = [];
-    const r = await enviarAvisos(db, avisos, async (m) => { enviados.push(m); return { enviado: true }; });
-    expect(r.enviados).toBe(2);
-    expect(enviados[0]!.para).toEqual(["a@x.br"]);
-    const registro = ops.find((o) => o.tabela === "alertas_enviados" && o.acao === "insert")!;
-    expect((registro.payload as { chave: string }[]).map((x) => x.chave)).toEqual(["prazo:e3:1", "novas:2026-12-16"]);
+    const r = await enviarAvisos(db, contas, async (m) => { enviados.push(m); return { enviado: true }; });
+    expect(enviados.map((e) => e.para)).toEqual([["ana@x.br"], ["bia@y.br"]]);
+    expect(enviados[0]!.texto).not.toContain("Edital C");
+    expect(r).toMatchObject({ enviados: 2, contas: 2 });
+    const registros = ops.filter((o) => o.tabela === "alertas_enviados" && o.acao === "insert").flatMap((o) => o.payload as { chave: string; dono_id: string }[]);
+    expect(registros.map((x) => [x.dono_id, x.chave])).toEqual([["ana", "ana:novas:2026-12-16"], ["bia", "bia:prazo:e3:1"]]);
   });
 
   it("não registra como enviado quando o e-mail não está configurado", async () => {
     const { db, ops } = dbFalso(responder());
-    const avisos = await montarAvisos(db, "2026-12-16", "https://radar");
-    const r = await enviarAvisos(db, avisos, async () => ({ enviado: false, motivo: "E-mail não configurado" }));
+    const contas = await montarAvisos(db, "2026-12-16", "https://radar");
+    const r = await enviarAvisos(db, contas, async () => ({ enviado: false, motivo: "E-mail não configurado" }));
     expect(r).toMatchObject({ enviados: 0, motivo: "E-mail não configurado" });
     expect(ops.some((o) => o.tabela === "alertas_enviados" && o.acao === "insert")).toBe(false);
   });

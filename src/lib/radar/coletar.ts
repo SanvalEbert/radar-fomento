@@ -64,7 +64,7 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
     chamadas = chamadas.filter((c, i) => chamadas.findIndex((x) => x.url === c.url) === i);
     const linhas = chamadas.map((c) => {
       const t = triar(`${c.titulo} ${c.resumo ?? ""}`, areas);
-      return { fonte_id: fonte.id, titulo: c.titulo, url: c.url, agencia: fonte.agencia, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo, triagem: t.triagem, areas_triagem: t.areas, ultima_coleta: agora };
+      return { fonte_id: fonte.id, titulo: c.titulo, url: c.url, agencia: fonte.agencia, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo, areas_triagem: t.areas, ultima_coleta: agora };
     });
     if (linhas.length) {
       const { error } = await db.from("oportunidades").upsert(linhas, { onConflict: "url" });
