@@ -28,7 +28,7 @@ function traduzir(msg: string): string {
 export async function entrarComGoogle(): Promise<void> {
   const db = await supabaseServidor();
   const { data, error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${await origem()}/auth/callback` } });
-  if (error || !data.url) redirect(`/entrar?erro=${encodeURIComponent(traduzir(error?.message ?? ""))}`);
+  if (error || !data.url) redirect(/provider is not enabled|unsupported provider/i.test(error?.message ?? "") ? "/entrar?erro=google-inativo" : "/entrar?erro=google");
   redirect(data.url);
 }
 
