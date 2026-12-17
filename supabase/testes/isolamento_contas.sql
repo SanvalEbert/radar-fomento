@@ -38,7 +38,7 @@ do $$ begin
 end $$;
 -- Uso: sem cota definida, só conta (20 leituras passam e ficam registradas)
 do $$ declare i int; begin
-  for i in 1..20 loop perform public.consumir_cota('leituras'); end loop;
+  for i in 1..20 loop perform public.registrar_uso('leituras'); end loop;
   insert into r select 'B: leituras contadas sem bloqueio', leituras::text from public.uso_mensal where dono_id = auth.uid();
 end $$;
 

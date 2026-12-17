@@ -115,24 +115,24 @@ describe("contas individuais: arquivos e uso", () => {
     });
     await importarEdital(db, { nome: "edital.pdf", bytes: PDF }, null, async () => ({ dados: respostaModelo, modelo: "t" }));
     expect(String(ops.find((o) => o.tabela === "storage")!.payload)).toMatch(/^conta-teste\/editals\//);
-    expect(ops.filter((o) => o.tabela.startsWith("rpc:")).map((o) => o.tabela)).toEqual(["rpc:consumir_cota"]);
+    expect(ops.filter((o) => o.tabela.startsWith("rpc:")).map((o) => o.tabela)).toEqual(["rpc:verificar_cota", "rpc:registrar_uso"]);
   });
 
-  it("devolve a contagem quando a leitura falha", async () => {
+  it("não registra uso quando a leitura falha", async () => {
     const { db, ops } = dbFalso((op) => {
       if (op.tabela === "documentos" && op.acao === "insert") return { data: { id: "doc1" } };
       if (op.tabela === "areas_competencia") return { data: AREAS };
       return { data: null };
     });
     await expect(importarEdital(db, { nome: "edital.pdf", bytes: PDF }, null, async () => { throw new Error("modelo fora do ar"); })).rejects.toThrow("fora do ar");
-    expect(ops.filter((o) => o.tabela.startsWith("rpc:")).map((o) => o.tabela)).toEqual(["rpc:consumir_cota", "rpc:devolver_cota"]);
+    expect(ops.filter((o) => o.tabela.startsWith("rpc:")).map((o) => o.tabela)).toEqual(["rpc:verificar_cota"]);
   });
 
   it("para antes de chamar o modelo se a conta passou da cota", async () => {
     const { db } = dbFalso((op) => {
       if (op.tabela === "documentos" && op.acao === "insert") return { data: { id: "doc1" } };
       if (op.tabela === "areas_competencia") return { data: AREAS };
-      if (op.tabela === "rpc:consumir_cota") return { error: { message: "Limite mensal de leituras de edital atingido (15 por mês)." } };
+      if (op.tabela === "rpc:verificar_cota") return { error: { message: "Limite mensal de leituras de edital atingido (15 por mês)." } };
       return { data: null };
     });
     await expect(importarEdital(db, { nome: "edital.pdf", bytes: PDF }, null, async () => { throw new Error("não deveria chamar"); })).rejects.toThrow("Limite mensal");

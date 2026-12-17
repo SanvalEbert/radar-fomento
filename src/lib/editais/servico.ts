@@ -49,16 +49,11 @@ export async function importarEdital(
   }
   const { data: areas, error: eA } = await db.from("areas_competencia").select("id, nome, escopo").order("ordem");
   falhou(eA, "Leitura da taxonomia");
-  // Conta o uso (bloqueia só se a conta tiver cota definida) e devolve se a leitura falhar.
-  const { error: eCota } = await db.rpc("consumir_cota", { p_tipo: "leituras" });
+  // Verifica o limite (só existe se a conta tiver cota) e registra o uso só depois da leitura bem-sucedida.
+  const { error: eCota } = await db.rpc("verificar_cota", { p_tipo: "leituras" });
   if (eCota) throw new Error(eCota.message);
-  let lido: Awaited<ReturnType<typeof lerEdital>>;
-  try {
-    lido = await lerEdital(anexo, areas ?? [], chamar);
-  } catch (e) {
-    await db.rpc("devolver_cota", { p_tipo: "leituras" });
-    throw e;
-  }
+  const lido = await lerEdital(anexo, areas ?? [], chamar);
+  await db.rpc("registrar_uso", { p_tipo: "leituras" });
   const { modelo, observacoes, ...campos } = lido;
   const { data, error } = await db
     .from("editais")
@@ -119,15 +114,10 @@ export async function criarMinuta(
     .single();
   falhou(error, "Leitura do edital");
   const doc = await guardarArquivo(db, arquivo.nome, arquivo.bytes, "projeto", enviadoPor);
-  const { error: eCota } = await db.rpc("consumir_cota", { p_tipo: "minutas" });
+  const { error: eCota } = await db.rpc("verificar_cota", { p_tipo: "minutas" });
   if (eCota) throw new Error(eCota.message);
-  let minuta: Awaited<ReturnType<typeof gerarMinuta>>;
-  try {
-    minuta = await gerarMinuta(edital as EditalParaMinuta, anexo, chamar);
-  } catch (e) {
-    await db.rpc("devolver_cota", { p_tipo: "minutas" });
-    throw e;
-  }
+  const minuta = await gerarMinuta(edital as EditalParaMinuta, anexo, chamar);
+  await db.rpc("registrar_uso", { p_tipo: "minutas" });
   const { data, error: eM } = await db
     .from("minutas")
     .insert({ edital_id: editalId, projeto_documento_id: doc.id, titulo_projeto: minuta.titulo_projeto, secoes: minuta.secoes, alertas: minuta.alertas, modelo: minuta.modelo })
