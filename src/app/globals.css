@@ -110,3 +110,7 @@ details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }
 .filtro-competencia { margin: 0; }
 .filtro-competencia-campo { flex: 1 1 270px; min-width: 0; max-width: 510px; }
 .filtro-competencia-campo select { width: 100%; max-width: 100%; }
+.pagina-publica { max-width: 760px; margin: 0 auto; padding: 40px 24px 64px; line-height: 1.6; }
+.pagina-publica h1 { margin: 6px 0 4px; }
+.pagina-publica h2 { font-size: 18px; margin-top: 28px; }
+.pagina-publica li { margin-bottom: 6px; }

@@ -91,6 +91,7 @@ export function Formularios({ modoInicial, erroUrl }: { modoInicial?: string; er
 
         <p className="fraco" style={{ fontSize: 12, margin: 0 }}>
           Seus dados (base de pesquisadores, editais, match e minutas) ficam visíveis só para a sua conta.
+          Ao entrar, você concorda com os <a href="/termos">termos de uso</a> e a <a href="/privacidade">política de privacidade</a>.
         </p>
       </div>
     </div>
