@@ -120,7 +120,7 @@ function RoteiroTela({ id, minutaId, r, edital, modelo, plataforma }: { id: stri
       {r.secoes.map((s, i) => (
         <article key={i} className="caixa" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
-            <h2>{i + 1}. {s.secao}</h2>
+            <h2>{i + 1}. {s.secao.replace(/^\d+\s*[.)\-–]\s*/, "")}</h2>
             <span>{s.limite && <span className="tag">{s.limite}</span>}{s.quem_escreve && <span className="tag azul">{s.quem_escreve}</span>}</span>
           </div>
           <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>

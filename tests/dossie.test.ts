@@ -16,7 +16,7 @@ const EDITAL = {
   criterios_avaliacao: [{ criterio: "Mérito", peso: 3 }], secoes_formulario: [], documentos_exigidos: ["Anexo I"], elegibilidade: [], valores: [], vigencia_meses: 36,
 };
 
-const SECOES = { secoes: [{ secao: "Justificativa", o_que_pedem: "Problema e relevância local", como_sera_avaliada: "Mérito, peso 3", limite: "até 2 páginas", quem_escreve: "Ana (coordenação)", perguntas_orientadoras: ["Qual município?", "Que dados existem?"], texto_inicial: "O município de [nome] enfrenta [problema].", fonte: "Anexo I, item 2" }] };
+const SECOES = { secoes: [{ secao: "2. Justificativa", o_que_pedem: "Problema e relevância local", como_sera_avaliada: "Mérito, peso 3", limite: "até 2 páginas", quem_escreve: "Ana (coordenação)", perguntas_orientadoras: ["Qual município?", "Que dados existem?"], texto_inicial: "O município de [nome] enfrenta [problema].", fonte: "Anexo I, item 2" }] };
 const VISAO = {
   titulo_sugerido: "[Título] para eventos extremos", o_que_o_edital_espera: "Projetos com municípios.", requisitos_eliminatorios: ["Termo de anuência do município"],
   equipe: [{ pessoa: "Ana", papel: "Coordenação", contribuicao: "Hidrologia" }], lacunas_da_equipe: ["Ciências sociais"],

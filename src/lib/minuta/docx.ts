@@ -113,7 +113,7 @@ export async function roteiroParaDocx(d: DadosDoDocumento): Promise<Buffer> {
   h1("3. Roteiro por seção");
   corpo.push(p("Para cada seção: o que o edital pede, como será avaliada, quem escreve, as perguntas que o grupo responde e um texto inicial com marcadores [entre colchetes] para preencher.", { italico: true, cor: "5B6472" }));
   r.secoes.forEach((s, i) => {
-    h2(`3.${i + 1} ${s.secao}`);
+    h2(`3.${i + 1} ${s.secao.replace(/^\d+\s*[.)\-–]\s*/, "")}`);
     corpo.push(rotulo("O que pedem", s.o_que_pedem));
     if (s.como_sera_avaliada) corpo.push(rotulo("Como será avaliada", s.como_sera_avaliada));
     if (s.limite) corpo.push(rotulo("Limite", s.limite));
