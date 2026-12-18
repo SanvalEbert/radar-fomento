@@ -41,7 +41,7 @@ Sistema multiagente que conecta editais de fomento às competências de pesquisa
 Para incluir alguém, rode no SQL Editor do Supabase:
 
 ```sql
-insert into public.membros (email, nome, papel) values ('pessoa@senaicimatec.edu.br', 'Nome', 'leitor');
+-- (seção antiga: o acesso agora é por contas individuais; ver docs/decisoes/0005)
 ```
 
 ## Desenvolvimento

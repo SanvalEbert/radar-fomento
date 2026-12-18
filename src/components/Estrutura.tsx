@@ -12,7 +12,7 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
   return (
     <div className="app">
       <nav className="menu" aria-label="Principal">
-        <Link href="/radar" className="menu-marca" aria-label="Radar de Fomento: início"><Marca subtitulo="editais · equipes · propostas" /></Link>
+        <Link href="/radar" className="menu-marca" aria-label="Radar de Fomento: início"><Marca tamanho={38} subtitulo="editais e propostas" /></Link>
         <div className="menu-grupo">Gestão da base</div>
         <Link href="/pesquisadores" className={ativa === "pesquisadores" ? "ativo" : ""} aria-current={ativa === "pesquisadores" ? "page" : undefined}>Pesquisadores e competências</Link>
         <Link href="/importar" className={ativa === "importar" ? "ativo" : ""} aria-current={ativa === "importar" ? "page" : undefined}>Importar Lattes e documentos</Link>
