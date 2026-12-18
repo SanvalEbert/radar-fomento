@@ -38,7 +38,7 @@ describe("match pesquisador × edital", () => {
 
   it("lista pendências de elegibilidade sem eliminar o nome", () => {
     const [c] = calcularMatch(edital, [pessoa("a", {
-      formacao: "Mestrado em Computação", instituicao: "IFBA", lattes_atualizado_em: null, confianca_perfil: "Baixa",
+      formacao: "Mestrado em Computação", instituicao: "", lattes_atualizado_em: null, confianca_perfil: "Baixa",
       competencias: [{ area_id: 1, score: 3, score_sugerido: null }],
     })], nomes, hoje);
     expect(c!.elegivel).toBe(false);

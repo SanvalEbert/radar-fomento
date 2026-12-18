@@ -59,7 +59,7 @@ function pendenciasDe(p: PesquisadorParaMatch, edital: EditalParaMatch, hoje: Da
       semDoutorado = true;
       pendencias.push(formacao ? "Doutorado não consta no perfil (exigido para coordenar)" : "Titulação a confirmar (doutorado exigido para coordenar)");
     }
-    if ((r.tipo === "vinculo" || r.tipo === "instituicao") && !/senai cimatec/.test(normalizarTexto(p.instituicao))) {
+    if ((r.tipo === "vinculo" || r.tipo === "instituicao") && !normalizarTexto(p.instituicao).trim()) {
       pendencias.push("Vínculo com a instituição executora a confirmar");
     }
     if (r.tipo === "lattes") {

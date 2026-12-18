@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Radar de Fomento · Universidade SENAI CIMATEC",
-  description: "Editais de fomento e competências dos pesquisadores da Universidade SENAI CIMATEC",
+  title: "Radar de Fomento",
+  description: "Editais de fomento, competências de pesquisadores e roteiros de submissão",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

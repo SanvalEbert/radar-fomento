@@ -21,7 +21,7 @@ function dias(de: string, ate: string) {
 }
 
 async function Conteudo({ filtros }: { filtros: Busca }) {
-  const { db, papel, admin } = await sessaoAtual();
+  const { db, papel } = await sessaoAtual();
   if (!papel) return null;
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia" }).format(new Date());
   const mostrar = filtros.mostrar === "descartadas" ? "descartadas" : filtros.mostrar === "todas" ? "todas" : "abertas";
@@ -66,7 +66,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
             Varredura automática todo dia às 6h (Salvador). Última: {ultima ? `${new Date(ultima.iniciada_em).toLocaleString("pt-BR", { timeZone: "America/Bahia" })} (${ultima.origem})` : "nenhuma ainda"}.
           </p>
         </div>
-        {admin && <RodarVarredura />}
+        <RodarVarredura />
       </header>
 
       {erroColeta && <div className="aviso" role="alert">Não foi possível consultar o registro da última varredura. Use o histórico de oportunidades ou tente novamente.</div>}
@@ -172,7 +172,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
           </details>
         );
       })}
-      {!grupos.length && <div className="caixa fraco">{modo === "limpa" ? (admin ? "Pronto para uma nova consulta. Use Nova consulta para buscar editais novamente." : "Selecione Última consulta ou Histórico de oportunidades para ver os registros.") : areaId !== null ? "Nenhuma oportunidade encontrada para esta área e os filtros ativos. Tente limpar a agência, selecionar o histórico ou escolher outra área." : `Nenhuma chamada neste filtro. ${admin ? "Use Nova consulta para buscar chamadas abertas." : "A varredura das fontes roda todo dia às 6h."}`}</div>}
+      {!grupos.length && <div className="caixa fraco">{modo === "limpa" ? "Use Iniciar radar para ver as chamadas abertas da varredura mais recente." : areaId !== null ? "Nenhuma oportunidade encontrada para esta área e os filtros ativos. Tente limpar a agência, selecionar o histórico ou escolher outra área." : `Nenhuma chamada neste filtro. Use Iniciar radar para consultar as fontes; a varredura automática roda todo dia às 6h.`}</div>}
 
       <section className="caixa" id="fontes">
         <h2 style={{ marginBottom: 12 }}>Fontes</h2>

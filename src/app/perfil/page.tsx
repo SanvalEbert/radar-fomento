@@ -45,7 +45,7 @@ async function Conteudo({ busca }: { busca: Busca }) {
           <label htmlFor="nome">Nome</label>
           <input id="nome" name="nome" defaultValue={perfil.nome ?? ""} required maxLength={120} autoComplete="name" />
           <label htmlFor="instituicao">Instituição</label>
-          <input id="instituicao" name="instituicao" defaultValue={perfil.instituicao ?? ""} maxLength={160} placeholder="Ex.: Universidade SENAI CIMATEC" />
+          <input id="instituicao" name="instituicao" defaultValue={perfil.instituicao ?? ""} maxLength={160} placeholder="Ex.: universidade ou instituto de pesquisa" />
           <p className="fraco" style={{ fontSize: 13, margin: "4px 0 0" }}>E-mail de acesso: {perfil.email}</p>
         </section>
 

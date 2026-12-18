@@ -4,7 +4,7 @@ import { EsquemaEdital, esquemaJson, type Edital } from "./esquema";
 export interface AreaTaxonomia { id: number; nome: string; escopo: string | null }
 
 export const SISTEMA_LEITOR = [
-  "Você lê editais e chamadas de fomento à pesquisa para a Universidade SENAI CIMATEC.",
+  "Você lê editais e chamadas de fomento à pesquisa para grupos de pesquisa de instituições brasileiras.",
   "Extraia somente o que está escrito no documento. Quando uma informação não aparecer, use null ou lista vazia. Nunca invente datas, valores ou requisitos.",
   "Datas no formato AAAA-MM-DD. Valores em número, sem símbolo de moeda.",
   "Escreva os campos de texto em português, com as palavras do edital sempre que possível.",

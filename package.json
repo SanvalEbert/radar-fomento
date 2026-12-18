@@ -2,7 +2,7 @@
   "name": "radar-fomento",
   "version": "0.1.0",
   "private": true,
-  "description": "Radar de Fomento: sistema multiagente que conecta editais de fomento às competências dos pesquisadores da Universidade SENAI CIMATEC",
+  "description": "Radar de Fomento: sistema multiagente que conecta editais de fomento às competências de pesquisadores",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -1,6 +1,6 @@
 # Radar de Fomento
 
-Sistema multiagente que conecta editais de fomento às competências dos pesquisadores da Universidade SENAI CIMATEC.
+Sistema multiagente que conecta editais de fomento às competências de pesquisadores e orienta a submissão de propostas.
 
 **Problema.** Ler editais, mapear quem tem as competências exigidas, adequar o projeto ao formulário e acompanhar prazos é um trabalho manual e repetitivo que leva dias.
 **Pergunta de pesquisa.** Como reduzir o tempo e o esforço entre a publicação de um edital e a formação de uma proposta aderente, a partir das competências dos pesquisadores?

@@ -53,7 +53,7 @@ export type Roteiro = z.infer<typeof EsquemaVisaoRoteiro> & { secoes: SecaoRotei
 export interface MembroEquipe { nome: string; formacao: string | null; papel_sugerido: string | null; aderencia: number; justificativa: string[] }
 
 export const SISTEMA_ROTEIRO = [
-  "Você prepara, para um grupo de pesquisadores da Universidade SENAI CIMATEC, um roteiro de submissão a um edital de fomento.",
+  "Você prepara, para um grupo de pesquisadores, um roteiro de submissão a um edital de fomento.",
   "O roteiro diz o que o edital e seus anexos esperam e como a proposta será avaliada, para o grupo saber o que escrever e quem escreve cada parte.",
   "Use somente o que está nos documentos anexados (edital e anexos) e nos dados da equipe. Não invente números, parceiros, resultados nem referências.",
   "Quando os anexos trazem um modelo de proposta (por exemplo, Anexo I com a estrutura do projeto), as seções do roteiro seguem esse modelo, na ordem dele.",

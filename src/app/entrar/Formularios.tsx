@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Simbolo } from "@/components/Marca";
 import { criarConta, entrarComGoogle, entrarComSenha, recuperarSenha, type EstadoEntrada } from "./acoes";
 
 type Modo = "entrar" | "criar" | "recuperar";
@@ -26,14 +27,11 @@ export function Formularios({ modoInicial, erroUrl }: { modoInicial?: string; er
   return (
     <div className="entrada">
       <div className="entrada-caixa">
-        <div className="marca-institucional">
-          <img src="/logo-senai-cimatec.png" alt="Universidade SENAI CIMATEC" width={317} height={147} />
-        </div>
-        <div>
-          <div className="rotulo">Universidade SENAI CIMATEC</div>
-          <h1>Radar de Fomento</h1>
-          <p className="fraco" style={{ margin: "6px 0 0", fontSize: 14 }}>
-            Editais de fomento, equipe de pesquisa e minuta de proposta. Cada conta tem o próprio espaço, privado.
+        <div className="entrada-marca">
+          <Simbolo tamanho={84} />
+          <h1><strong>Radar</strong> de Fomento</h1>
+          <p className="fraco" style={{ margin: 0, fontSize: 14 }}>
+            Encontra editais de fomento, monta a equipe a partir das competências e entrega o roteiro da proposta. Cada conta tem o próprio espaço, privado.
           </p>
         </div>
         {erroInicial && <p role="alert" style={{ margin: 0, color: "var(--laranja-texto)" }}>{erroInicial}</p>}

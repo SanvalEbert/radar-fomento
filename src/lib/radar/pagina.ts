@@ -68,7 +68,7 @@ export async function baixar(url: string, buscar: Buscar = fetch, tentativas = 2
         signal: controle.signal,
         redirect: "follow",
         headers: {
-          "user-agent": "Mozilla/5.0 (compatible; RadarDeFomento/1.0; Universidade SENAI CIMATEC; leitura de chamadas publicas)",
+          "user-agent": "Mozilla/5.0 (compatible; RadarDeFomento/1.0; leitura de chamadas publicas)",
           accept: "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5",
           "accept-language": "pt-BR,pt;q=0.9,en;q=0.6",
         },

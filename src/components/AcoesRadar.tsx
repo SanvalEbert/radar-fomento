@@ -9,12 +9,15 @@ export function RodarVarredura() {
   const [msg, setMsg] = useState<string | null>(null);
   async function rodar() {
     setEstado("rodando");
-    setMsg("Visitando as fontes. Leva de 1 a 3 minutos; não feche a página.");
+    setMsg("Consultando as fontes. Se houver varredura recente, o resultado aparece na hora; se não, leva de 1 a 3 minutos.");
     try {
       const r = await fetch("/api/radar/coletar", { method: "POST" });
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
-      setMsg(`${j.novas} chamadas novas, ${j.atualizadas} atualizadas${j.fontes_com_erro ? `, ${j.fontes_com_erro} fontes com erro (veja abaixo)` : ""}.`);
+      const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Bahia", hour: "2-digit", minute: "2-digit" });
+      if (j.acao === "recente") setMsg(`O radar foi atualizado às ${hora(j.iniciada_em)}. Mostrando as chamadas abertas dessa varredura; a próxima busca nas fontes fica disponível a partir das ${hora(j.proxima_em)}.`);
+      else if (j.acao === "em_andamento") setMsg(`Uma varredura começou às ${hora(j.iniciada_em)} e ainda está em andamento. Atualize a página em alguns minutos.`);
+      else setMsg(`${j.novas} chamadas novas, ${j.atualizadas} atualizadas${j.fontes_com_erro ? `, ${j.fontes_com_erro} fontes com erro (veja abaixo)` : ""}.`);
       router.push("/radar?consulta=ultima");
       router.refresh();
     } catch (e) {
@@ -25,7 +28,7 @@ export function RodarVarredura() {
   }
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-      <button className="botao" onClick={rodar} disabled={estado === "rodando"}>{estado === "rodando" ? "Varrendo…" : "Nova consulta"}</button>
+      <button className="botao" onClick={rodar} disabled={estado === "rodando"}>{estado === "rodando" ? "Consultando…" : "Iniciar radar"}</button>
       {msg && <span className="fraco" role="status" style={{ fontSize: 13 }}>{msg}</span>}
     </div>
   );
