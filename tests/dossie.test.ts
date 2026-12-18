@@ -55,7 +55,7 @@ describe("minuta-roteiro", () => {
     expect(pedidos[0]!.instrucao).toContain("Ana (Doutorado; papel sugerido: coordenacao; aderência 0.80)");
     expect(pedidos[0]!.instrucao).toContain("Anexos disponíveis: Anexo I.docx");
     expect(pedidos[0]!.instrucao).toContain("alagamentos em Salvador");
-    expect(r.secoes[0]!.secao).toBe("Justificativa");
+    expect(r.secoes[0]!.secao).toBe("2. Justificativa");
     expect(r.documentos[0]!.origem).toBe("Anexo II");
   });
 
