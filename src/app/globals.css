@@ -1,22 +1,21 @@
 :root {
-  /* Identidade Radar de Fomento: tela de radar (petróleo), varredura (turquesa) e sinal (âmbar).
-     Os nomes --laranja* ficam por compatibilidade: --laranja é a cor da marca, --laranja-texto o destaque. */
-  --fundo: #0a1720; --menu: #071118; --cartao: #0e202b; --cartao-2: #122a37;
-  --linha: #1b3a47; --linha-forte: #275062; --texto: #e6f0f2; --texto-2: #b2c6cc; --texto-3: #93adb5;
-  --azul: #1b6f8a; --azul-claro: #6cc6e0; --laranja: #2cc4b0; --laranja-texto: #ffbe5c; --botao: #0f8076;
+  /* Paleta no padrão CIMATEC (azul e laranja), com a marca Radar de Fomento. */
+  --fundo: #0b1e4b; --menu: #081738; --cartao: #0e2458; --cartao-2: #102a63;
+  --linha: #1e3a7a; --linha-forte: #2a4a8e; --texto: #e6edf5; --texto-2: #b4c2d6; --texto-3: #9db4d3;
+  --azul: #164194; --azul-claro: #6f95e0; --laranja: #e84910; --laranja-texto: #ff7a45; --botao: #d2400c;
   --mono: "IBM Plex Mono", ui-monospace, monospace; --sans: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--fundo); color: var(--texto); font-family: var(--sans); font-size: 15px; }
 a { color: var(--laranja-texto); }
-a:hover { color: #ffd697; }
+a:hover { color: #ffa27a; }
 :focus-visible { outline: 2px solid var(--laranja-texto); outline-offset: 2px; }
 .app { display: flex; flex-wrap: wrap; min-height: 100vh; }
 .menu { flex: 1 1 220px; max-width: 260px; background: var(--menu); border-right: 1px solid var(--linha); padding: 24px 16px; display: flex; flex-direction: column; gap: 2px; }
 .marca { display: flex; align-items: center; gap: 12px; }
 .marca svg { flex: 0 0 auto; }
 .marca-nome { font-size: 21px; font-weight: 400; line-height: 1.05; color: var(--texto); letter-spacing: -.01em; }
-.marca-nome strong { font-weight: 600; color: #5fe3cf; }
+.marca-nome strong { font-weight: 600; color: var(--laranja-texto); }
 .marca-sub { font-family: var(--mono); font-size: 10.5px; color: var(--texto-3); margin-top: 5px; }
 .menu-marca .marca-nome { font-size: 19px; white-space: nowrap; }
 .menu-marca .marca { gap: 10px; }
@@ -24,7 +23,7 @@ a:hover { color: #ffd697; }
 .menu-marca:hover { background: transparent !important; }
 .entrada-marca { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding-bottom: 8px; }
 .entrada-marca h1 { font-size: 34px; font-weight: 400; margin: 0; }
-.entrada-marca h1 strong { font-weight: 600; color: #5fe3cf; }
+.entrada-marca h1 strong { font-weight: 600; color: var(--laranja-texto); }
 .menu .nome { font-weight: 600; font-size: 20px; padding: 0 12px; }
 .menu .status { font-family: var(--mono); font-size: 11px; color: var(--laranja-texto); padding: 4px 12px 18px; border-bottom: 1px solid var(--linha); margin-bottom: 12px; }
 .menu a, .menu span.item { display: block; padding: 11px 12px; color: var(--texto-2); text-decoration: none; border-left: 2px solid transparent; }
@@ -45,7 +44,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .grade > div:last-child { border-right: 0; }
 .numero { font-family: var(--mono); font-size: 32px; margin-top: 6px; }
 .botao { font: inherit; font-size: 15px; font-weight: 500; padding: 0 18px; min-height: 44px; border: none; background: var(--botao); color: #fff; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
-.botao:hover { background: #0c6b63; color: #fff; }
+.botao:hover { background: #b83a0a; color: #fff; }
 .botao.secundario { background: transparent; border: 1px solid var(--laranja); color: var(--texto); }
 .botao:disabled { opacity: .5; cursor: not-allowed; }
 input, select { font: inherit; font-size: 15px; min-height: 44px; padding: 0 12px; border: 1px solid var(--linha-forte); background: var(--menu); color: var(--texto); }
@@ -68,7 +67,7 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .aviso { border: 1px solid var(--laranja); padding: 12px 16px; color: var(--texto); background: var(--cartao-2); }
 .soltar { border: 1px dashed var(--linha-forte); padding: 28px; text-align: center; background: var(--cartao); }
 .soltar.ativo { border-color: var(--laranja); background: var(--cartao-2); }
-.entrada { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: repeating-radial-gradient(circle at 50% 38%, transparent 0 119px, rgba(44,196,176,.07) 119px 120px), radial-gradient(circle at 50% 38%, #10303d 0, var(--fundo) 62%); }
+.entrada { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: repeating-radial-gradient(circle at 50% 38%, transparent 0 119px, rgba(111,149,224,.08) 119px 120px), radial-gradient(circle at 50% 38%, #12306f 0, var(--fundo) 62%); }
 .entrada-caixa { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--linha-forte); background: var(--cartao); padding: 32px; }
 .entrada-caixa form { display: flex; flex-direction: column; gap: 10px; }
 .campos label { font-family: var(--mono); font-size: 11px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
