@@ -80,7 +80,9 @@ export function montarTime(candidatos: CandidatoTime[], regras: RegrasEquipe | n
   }
 
   // Pesquisadores: a cada vaga, quem soma mais áreas ainda descobertas; no empate, maior aderência.
-  const pesquisadores = validos.filter((c) => c !== coordenador && c.titulacao !== "estudante" && (c.confirmado || c.aderencia >= MINIMO_ADERENCIA));
+  // Entra quem tem aderência mínima, ou quem cobre uma área do edital que o coordenador não cobre.
+  const cobreArea = (c: CandidatoTime) => c.areas.some((a) => a.nota >= 2 && !cobertas.has(a.area_id));
+  const pesquisadores = validos.filter((c) => c !== coordenador && c.titulacao !== "estudante" && (c.confirmado || c.aderencia >= MINIMO_ADERENCIA || (c.aderencia >= MINIMO_ESTUDANTE && cobreArea(c))));
   while (membros.length < limite - vagasEstudante && pesquisadores.length) {
     pesquisadores.sort((a, b) => {
       const novas = (c: CandidatoTime) => c.areas.filter((x) => x.nota >= 2 && !cobertas.has(x.area_id)).reduce((s, x) => s + x.peso, 0);
