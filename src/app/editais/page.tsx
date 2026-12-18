@@ -68,7 +68,7 @@ async function Conteudo({ etapa }: { etapa: Etapa }) {
                         return (
                           <div style={{ fontSize: 12, marginTop: 4, display: "flex", flexDirection: "column", gap: 3 }}>
                             {roteiro && <a href={`/api/editais/${e.id}/minuta/${roteiro.id}/docx`}>Baixar minuta (Word)</a>}
-                            {proxima ? <span className="fraco">Próxima tarefa: {proxima.titulo} · {dataBr(proxima.data)}</span> : !e.prazo_confirmado && <Link href={`/editais/${e.id}#cronograma`} className="fraco">Confirmar prazo e gerar cronograma</Link>}
+                            {proxima ? <span className="fraco">Próxima tarefa: {proxima.titulo} · {dataBr(proxima.data)}</span> : !e.prazo_confirmado && <Link href={`/editais/${e.id}?etapa=cronograma`} className="fraco">Confirmar prazo e gerar cronograma</Link>}
                           </div>
                         );
                       })()}

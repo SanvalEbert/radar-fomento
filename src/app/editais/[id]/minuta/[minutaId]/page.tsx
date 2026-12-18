@@ -29,11 +29,11 @@ async function Conteudo({ id, minutaId }: { id: string; minutaId: string }) {
     <>
       <header className="cabecalho">
         <div>
-          <div className="rotulo"><Link href={`/editais/${id}#minuta`} style={{ textDecoration: "none" }}>Edital</Link> › minuta · {prontas} de {secoes.length} seções prontas</div>
+          <div className="rotulo"><Link href={`/editais/${id}?etapa=minuta`} style={{ textDecoration: "none" }}>Edital</Link> › minuta · {prontas} de {secoes.length} seções prontas</div>
           <h1>Minuta de submissão</h1>
           <p style={{ margin: "8px 0 0", color: "var(--texto-2)" }}>{m.titulo_projeto} → {m.editais?.titulo}</p>
         </div>
-        <Link className="botao secundario" href={`/editais/${id}#cronograma`}>Ver cronograma e alertas →</Link>
+        <Link className="botao secundario" href={`/editais/${id}?etapa=cronograma`}>Ver cronograma e alertas →</Link>
       </header>
       <div style={{ height: 6, background: "var(--linha)" }}><div style={{ width: `${(prontas / Math.max(1, secoes.length)) * 100}%`, height: 6, background: "var(--laranja)" }} /></div>
       {!!m.alertas?.length && (
@@ -80,13 +80,13 @@ function RoteiroTela({ id, minutaId, r, edital, modelo, plataforma }: { id: stri
     <>
       <header className="cabecalho">
         <div>
-          <div className="rotulo"><Link href={`/editais/${id}#minuta`} style={{ textDecoration: "none" }}>Edital</Link> › minuta-roteiro · {r.secoes.length} seções</div>
+          <div className="rotulo"><Link href={`/editais/${id}?etapa=minuta`} style={{ textDecoration: "none" }}>Edital</Link> › minuta-roteiro · {r.secoes.length} seções</div>
           <h1>Roteiro de submissão</h1>
           <p style={{ margin: "8px 0 0", color: "var(--texto-2)" }}>{r.titulo_sugerido} → {edital}</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           <a className="botao" href={`/api/editais/${id}/minuta/${minutaId}/docx`}>Baixar em Word (.docx)</a>
-          <Link className="botao secundario" href={`/editais/${id}#cronograma`}>Cronograma →</Link>
+          <Link className="botao secundario" href={`/editais/${id}?etapa=cronograma`}>Cronograma →</Link>
         </div>
       </header>
 

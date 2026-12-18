@@ -157,3 +157,25 @@ export function LinhaTarefa({ editalId, tarefa, hoje }: { editalId: string; tare
     </tr>
   );
 }
+
+/** Lê do edital as regras de composição da equipe (tamanho, estudantes, empresas). */
+export function AnalisarRegrasEquipe({ editalId, jaLidas }: { editalId: string; jaLidas: boolean }) {
+  const [lendo, setLendo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const router = useRouter();
+  async function ler() {
+    setLendo(true); setErro(null);
+    try {
+      await pedir(`/api/editais/${editalId}/equipe`, { method: "POST" });
+      router.refresh();
+    } catch (e) { setErro((e as Error).message); }
+    setLendo(false);
+  }
+  return (
+    <div className="filtros">
+      <button className={`botao${jaLidas ? " secundario" : ""}`} type="button" onClick={ler} disabled={lendo}>{lendo ? "Lendo as regras…" : jaLidas ? "Ler as regras de novo" : "Ler regras de equipe do edital"}</button>
+      {lendo && <span className="fraco" role="status" style={{ fontSize: 13 }}>Lendo o edital e os anexos. Leva cerca de 1 minuto.</span>}
+      {erro && <p role="alert" style={erroEstilo}>{erro}</p>}
+    </div>
+  );
+}

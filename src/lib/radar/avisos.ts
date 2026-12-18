@@ -53,7 +53,7 @@ export async function montarAvisos(db: SupabaseClient, hoje: string, baseUrl: st
       avisos.push({
         chave: `${p.id}:tarefas:${hoje}:${minhasTarefas.map((t) => t.id).join(",")}`,
         titulo: `${minhasTarefas.length} ${minhasTarefas.length === 1 ? "tarefa" : "tarefas"} do cronograma para hoje ou amanhã`,
-        linhas: minhasTarefas.map((t) => `${t.data === hoje ? "Hoje" : "Amanhã"} · ${t.titulo}${t.responsavel ? ` (${t.responsavel})` : ""} · ${tituloEdital.get(t.edital_id as string)} · ${baseUrl}/editais/${t.edital_id}#cronograma`),
+        linhas: minhasTarefas.map((t) => `${t.data === hoje ? "Hoje" : "Amanhã"} · ${t.titulo}${t.responsavel ? ` (${t.responsavel})` : ""} · ${tituloEdital.get(t.edital_id as string)} · ${baseUrl}/editais/${t.edital_id}?etapa=cronograma`),
       });
     }
     const desligadas = new Set((p.fontes_desligadas ?? []) as number[]);

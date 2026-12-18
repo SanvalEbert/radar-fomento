@@ -8,7 +8,8 @@ import { Marca } from "@/components/Marca";
 type Secao = "radar" | "pesquisadores" | "importar" | "editais" | "perfil";
 
 export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { ativa: Secao; children: React.ReactNode; etapa?: Etapa; editalId?: string; minuta?: boolean }) {
-  const { user, perfil, admin } = await sessaoAtual();
+  const { db, user, perfil, admin } = await sessaoAtual();
+  const { data: editalAtual } = user && editalId ? await db.from("editais").select("titulo").eq("id", editalId).maybeSingle() : { data: null };
   return (
     <div className="app">
       <nav className="menu" aria-label="Principal">
@@ -34,7 +35,7 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
                 Bem-vindo. Complete seu perfil e escolha as fontes que quer acompanhar: <Link href="/perfil">Meu perfil e radar</Link>.
               </div>
             )}
-            <Jornada radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalId} minuta={minuta} />
+            <Jornada radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalAtual ? editalId : undefined} editalTitulo={editalAtual?.titulo} minuta={minuta} />
             {children}
             <NavegacaoFlutuante />
           </>

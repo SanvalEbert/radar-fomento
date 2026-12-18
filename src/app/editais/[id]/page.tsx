@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { Estrutura } from "@/components/Estrutura";
 import { EnvioArquivo } from "@/components/EnvioArquivo";
 import { AvaliacaoCandidato, RecalcularMatch } from "@/components/AcoesCandidato";
-import { AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, LinhaTarefa, type TarefaTela } from "@/components/Dossie";
+import { AnalisarRegrasEquipe, AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, LinhaTarefa, type TarefaTela } from "@/components/Dossie";
+import { etapaValida, type Etapa } from "@/lib/jornada";
+import { timeDoEdital } from "@/lib/editais/servico";
+import { CATEGORIAS, type RegrasEquipe } from "@/lib/equipe/regras";
+import { TITULACAO } from "@/lib/equipe/time";
 import { divergenciaDePrazo, hojeNaBahia } from "@/lib/cronograma/planejar";
 import { sessaoAtual } from "@/lib/supabase/servidor";
 import { proximosAlertas, type Marco } from "@/lib/editais/alertas";
@@ -14,12 +18,17 @@ export const dynamic = "force-dynamic";
 interface Requisito { descricao: string; tipo: string; obrigatorio: boolean }
 interface Valor { descricao: string; valor_min: number | null; valor_max: number | null }
 
-export default async function Edital({ params }: { params: Promise<{ id: string }> }) {
+export default async function Edital({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ etapa?: string }> }) {
   const { id } = await params;
-  return <Estrutura ativa="editais" etapa="analise" editalId={id}><Conteudo id={id} /></Estrutura>;
+  const etapa = etapaValida((await searchParams).etapa);
+  return <Estrutura ativa="editais" etapa={etapa} editalId={id}><Conteudo id={id} etapa={etapa} /></Estrutura>;
 }
 
-async function Conteudo({ id }: { id: string }) {
+const SITUACAO_REGRA: Record<string, [string, string]> = {
+  obrigatorio: ["Obrigatório", "forte"], permitido: ["Permitido", "azul"], vedado: ["Não permitido", ""], nao_informado: ["Edital não trata", ""],
+};
+
+async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
   const { db, papel } = await sessaoAtual();
   if (!papel) return null;
   const { data: e } = await db.from("editais").select("*").eq("id", id).maybeSingle();
@@ -39,10 +48,13 @@ async function Conteudo({ id }: { id: string }) {
   const alertas = proximosAlertas(cronograma);
   const hoje = hojeNaBahia();
   const editor = papel === "editor";
+  const regras = (e.regras_equipe ?? null) as RegrasEquipe | null;
+  const time = etapa === "match" ? await timeDoEdital(db, id, regras) : null;
+  const roteiro = (minutas ?? []).find((m) => m.tipo === "roteiro");
 
   return (
     <>
-      <header className="cabecalho" id="analise">
+      <header className="cabecalho">
         <div>
           <div className="rotulo"><Link href="/radar">Radar diário</Link> › <Link href="/editais" style={{ textDecoration: "none" }}>Editais</Link> › {e.agencia ?? "agência não informada"}{e.numero ? ` · ${e.numero}` : ""}</div>
           <h1>{e.titulo}</h1>
@@ -54,6 +66,8 @@ async function Conteudo({ id }: { id: string }) {
         <span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span>
       </header>
 
+      {etapa === "analise" && (
+        <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
         <section className="caixa" style={{ flex: "1 1 420px" }}>
           <h2 style={{ marginBottom: 10 }}>Resumo do edital</h2>
@@ -82,10 +96,103 @@ async function Conteudo({ id }: { id: string }) {
         </section>
       </div>
 
-      <section className="caixa" id="match" style={{ padding: 0 }}>
+      <section className="caixa" id="anexos">
+        <h2 style={{ marginBottom: 10 }}>Anexos do edital</h2>
+        <ul style={{ margin: "0 0 12px", padding: 0, listStyle: "none", fontSize: 14 }}>
+          {(anexos ?? []).map((a) => (
+            <li key={a.id} style={{ padding: "6px 0", borderBottom: "1px solid var(--linha)" }}>
+              {a.nome}{a.origem_url ? <span className="fraco" style={{ fontSize: 12 }}> · <a href={a.origem_url} target="_blank" rel="noreferrer">origem</a></span> : <span className="fraco" style={{ fontSize: 12 }}> · enviado por você</span>}
+            </li>
+          ))}
+          {!anexos?.length && <li className="fraco">Nenhum anexo guardado. Formulários, modelos de proposta e termos melhoram o roteiro.</li>}
+        </ul>
+        {editor && <AnexosDoEdital editalId={id} temOrigem={Boolean(e.url_fonte)} />}
+
+      </section>
+        </>
+      )}
+      {etapa === "match" && (
+        <>
+      <section className="caixa">
+        <h2 style={{ marginBottom: 8 }}>Projeto</h2>
+        {roteiro ? (
+          <p style={{ margin: 0, lineHeight: 1.55 }}><strong>{roteiro.titulo_projeto}</strong>{(roteiro as { ideia?: string | null }).ideia ? <span className="fraco"> · ideia do grupo: {(roteiro as { ideia?: string | null }).ideia}</span> : null}</p>
+        ) : (
+          <p style={{ margin: 0, lineHeight: 1.55 }}>{e.objetivo ?? "Objetivo não informado."} <span className="fraco">O título e a ideia do projeto aparecem aqui quando o grupo gerar a <Link href={`/editais/${id}?etapa=minuta`}>minuta-roteiro</Link>.</span></p>
+        )}
+      </section>
+
+      <section className="caixa">
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, alignItems: "flex-end", marginBottom: 14 }}>
+          <div>
+            <h2>Quem pode compor a equipe</h2>
+            <p className="fraco" style={{ margin: "4px 0 0", fontSize: 13 }}>{regras ? `Lido do edital e dos anexos em ${dataBr(e.regras_equipe_em)}. Confira no texto oficial.` : "Tamanho da equipe, estudantes, empresas e parcerias, como o edital determina."}</p>
+          </div>
+          {editor && <AnalisarRegrasEquipe editalId={id} jaLidas={Boolean(regras)} />}
+        </div>
+        {regras ? (
+          <>
+            <dl style={{ margin: "0 0 14px", display: "grid", gridTemplateColumns: "170px minmax(0,1fr)", gap: "8px 16px", fontSize: 14 }}>
+              <dt className="fraco">Tamanho da equipe</dt><dd style={{ margin: 0 }}>{regras.tamanho_minimo || regras.tamanho_maximo ? [regras.tamanho_minimo ? `mínimo ${regras.tamanho_minimo}` : null, regras.tamanho_maximo ? `máximo ${regras.tamanho_maximo}` : null].filter(Boolean).join(", ") + " membros" : "o edital não fixa"}</dd>
+              <dt className="fraco">Coordenação</dt><dd style={{ margin: 0 }}>{regras.coordenacao || "—"}</dd>
+              {!!regras.parcerias.length && <><dt className="fraco">Parcerias</dt><dd style={{ margin: 0 }}>{regras.parcerias.join("; ")}</dd></>}
+              {!!regras.bolsas.length && <><dt className="fraco">Bolsas</dt><dd style={{ margin: 0 }}>{regras.bolsas.join("; ")}</dd></>}
+            </dl>
+            <div className="rolagem">
+              <table style={{ minWidth: 640 }}>
+                <thead><tr><th scope="col" style={{ width: "34%" }}>QUEM</th><th scope="col" style={{ width: "16%" }}>NO EDITAL</th><th scope="col">CONDIÇÕES</th></tr></thead>
+                <tbody>
+                  {(Object.keys(CATEGORIAS) as (keyof typeof CATEGORIAS)[]).map((k) => {
+                    const c = regras.categorias.find((x) => x.categoria === k);
+                    const [rotulo, classe] = SITUACAO_REGRA[c?.situacao ?? "nao_informado"]!;
+                    return <tr key={k}><th scope="row" style={{ fontWeight: 500 }}>{CATEGORIAS[k]}</th><td><span className={`tag ${classe}`}>{rotulo}</span></td><td style={{ fontSize: 13, color: "var(--texto-2)" }}>{c?.detalhe || "—"}</td></tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {!!regras.observacoes.length && <ul style={{ margin: "12px 0 0", paddingLeft: 18, fontSize: 13, color: "var(--texto-2)" }}>{regras.observacoes.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+          </>
+        ) : <p className="fraco" style={{ margin: 0 }}>As regras ainda não foram lidas para este edital.</p>}
+      </section>
+
+      {time && (
+        <section className="caixa" style={{ padding: 0 }}>
+          <div style={{ padding: "18px 22px", borderBottom: "1px solid var(--linha)" }}>
+            <h2>Time sugerido da nossa base</h2>
+            <p className="fraco" style={{ margin: "4px 0 0", fontSize: 13 }}>
+              {time.membros.length} {time.membros.length === 1 ? "pessoa" : "pessoas"} de {time.limite} {time.limiteDoEdital ? "(máximo do edital)" : "(sugestão; o edital não fixa máximo)"}. Coordenação por quem tem doutorado e maior aderência; demais vagas por cobertura das áreas do edital. Nomes marcados com ✗ ficam de fora e com ✓ têm prioridade.
+            </p>
+          </div>
+          <div className="rolagem">
+            <table style={{ minWidth: 720 }}>
+              <thead><tr><th scope="col" style={{ width: "15%" }}>PAPEL</th><th scope="col" style={{ width: "26%" }}>PESSOA</th><th scope="col" style={{ width: "13%" }}>TITULAÇÃO</th><th scope="col" style={{ width: "10%" }}>ADERÊNCIA</th><th scope="col">POR QUE</th></tr></thead>
+              <tbody>
+                {time.membros.map((m) => (
+                  <tr key={m.pesquisador_id}>
+                    <td><span className={`tag ${m.papel === "Coordenação" ? "forte" : m.papel === "Estudante" ? "azul" : ""}`}>{m.papel}</span></td>
+                    <th scope="row" style={{ fontWeight: 500 }}><Link href={`/pesquisadores/${m.pesquisador_id}`} style={{ color: "var(--texto)" }}>{m.nome}</Link></th>
+                    <td style={{ fontSize: 13 }}>{TITULACAO[m.titulacao]}</td>
+                    <td className="mono" style={{ fontSize: 16 }}>{indice(m.aderencia)}</td>
+                    <td style={{ fontSize: 13, color: "var(--texto-2)" }}>{m.motivo}</td>
+                  </tr>
+                ))}
+                {!time.membros.length && <tr><td colSpan={5} className="fraco">A base não tem nomes com aderência para este edital.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          {(time.alertas.length > 0 || time.areasCobertas.length > 0) && (
+            <div style={{ padding: "14px 22px", fontSize: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+              {!!time.areasCobertas.length && <div><span className="fraco">Áreas cobertas:</span> {time.areasCobertas.join(", ")}</div>}
+              {time.alertas.map((a, i) => <div key={i} style={{ color: "var(--laranja-texto)" }}>{a}</div>)}
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="caixa" style={{ padding: 0 }}>
         <div style={{ padding: "18px 22px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, borderBottom: "1px solid var(--linha)" }}>
           <div>
-            <h2>Pesquisadores em órbita do edital</h2>
+            <h2>Todos os candidatos da base</h2>
             <p className="fraco" style={{ margin: "4px 0 0", fontSize: 13 }}>Aderência = 70% notas nas áreas do edital + 30% termos do edital no perfil e na produção. Pendências não eliminam o nome. Marque ✓ ou ✗ para avaliar a indicação.</p>
           </div>
           {editor && <RecalcularMatch editalId={id} />}
@@ -110,22 +217,16 @@ async function Conteudo({ id }: { id: string }) {
         </div>
       </section>
 
+        </>
+      )}
+      {etapa === "minuta" && (
+        <>
       <section className="caixa" id="minuta">
         <h2 style={{ marginBottom: 6 }}>Minuta-roteiro de submissão</h2>
         <p className="fraco" style={{ margin: "0 0 16px", fontSize: 14 }}>Um documento Word para o grupo: o que o edital e os anexos pedem em cada seção, como cada uma será avaliada, quem escreve, perguntas orientadoras, texto inicial, documentos, orçamento e cronograma. O grupo trabalha no arquivo e envia a proposta na plataforma do edital.</p>
 
-        <h3 style={{ fontSize: 15, margin: "0 0 8px" }}>Anexos do edital</h3>
-        <ul style={{ margin: "0 0 12px", padding: 0, listStyle: "none", fontSize: 14 }}>
-          {(anexos ?? []).map((a) => (
-            <li key={a.id} style={{ padding: "6px 0", borderBottom: "1px solid var(--linha)" }}>
-              {a.nome}{a.origem_url ? <span className="fraco" style={{ fontSize: 12 }}> · <a href={a.origem_url} target="_blank" rel="noreferrer">origem</a></span> : <span className="fraco" style={{ fontSize: 12 }}> · enviado por você</span>}
-            </li>
-          ))}
-          {!anexos?.length && <li className="fraco">Nenhum anexo guardado. Formulários, modelos de proposta e termos melhoram o roteiro.</li>}
-        </ul>
-        {editor && <AnexosDoEdital editalId={id} temOrigem={Boolean(e.url_fonte)} />}
-
-        <h3 style={{ fontSize: 15, margin: "22px 0 8px" }}>Roteiros gerados</h3>
+        <p style={{ margin: "0 0 16px", fontSize: 14 }}>{anexos?.length ? `${anexos.length} ${anexos.length === 1 ? "anexo guardado entra" : "anexos guardados entram"} no roteiro: ${anexos.map((a) => a.nome).join("; ")}.` : "Nenhum anexo guardado."} <Link href={`/editais/${id}?etapa=analise#anexos`}>Ver ou enviar anexos</Link></p>
+        <h3 style={{ fontSize: 15, margin: "0 0 8px" }}>Roteiros gerados</h3>
         {(minutas ?? []).map((m) => (
           <div key={m.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--linha)", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "baseline" }}>
             <Link href={`/editais/${id}/minuta/${m.id}`}>{m.titulo_projeto}</Link>
@@ -156,7 +257,11 @@ async function Conteudo({ id }: { id: string }) {
         )}
       </section>
 
-      <div id="cronograma" style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+        </>
+      )}
+      {etapa === "cronograma" && (
+        <>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
         <section className="caixa" style={{ flex: "999 1 460px" }}>
           <h2 style={{ marginBottom: 14 }}>Cronograma do edital</h2>
           <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
@@ -207,6 +312,8 @@ async function Conteudo({ id }: { id: string }) {
           </>
         ) : <p className="fraco" style={{ margin: 0, padding: "14px 22px" }}>Confirme o prazo para gerar as tarefas.</p>}
       </section>
+        </>
+      )}
     </>
   );
 }

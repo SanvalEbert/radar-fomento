@@ -2,7 +2,7 @@ import { mensagemAmigavel } from "@/lib/mensagens";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ChamarModelo } from "@/lib/ia/modelo";
 import { chamarClaude } from "@/lib/ia/modelo";
-import { importarEdital } from "@/lib/editais/servico";
+import { analisarRegrasEquipe, importarEdital } from "@/lib/editais/servico";
 import { buscarAnexos } from "@/lib/editais/anexos";
 import { baixar, decodificarHtml, ehPdf, htmlParaTexto, type Buscar } from "./pagina";
 
@@ -57,6 +57,8 @@ export async function lerOportunidade(
     await db.from("editais").update({ url_fonte: op.url }).eq("id", editalId);
     // Anexos (formulários, modelos, termos) alimentam a minuta-roteiro; uma falha aqui não impede a leitura.
     await buscarAnexos(db, editalId, enviadoPor, deps.buscar).catch((e) => console.warn("Anexos não buscados:", (e as Error).message));
+    // Regras de equipe (tamanho, estudantes, empresas) para montar o time; falha aqui não impede a leitura.
+    await analisarRegrasEquipe(db, editalId, deps.chamar).catch((e) => console.warn("Regras de equipe não lidas:", (e as Error).message));
     await marcar({ status: "lida", edital_id: editalId, mensagem: null });
     return editalId;
   } catch (e) {

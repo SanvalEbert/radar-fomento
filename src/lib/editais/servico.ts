@@ -7,6 +7,8 @@ import { calcularMatch, type EditalParaMatch, type PesquisadorParaMatch } from "
 import { gerarMinuta, type EditalParaMinuta } from "@/lib/minuta/gerar";
 import { gerarRoteiro, type MembroEquipe } from "@/lib/minuta/roteiro";
 import { documentosDoEdital } from "./anexos";
+import { extrairRegrasEquipe, type RegrasEquipe } from "@/lib/equipe/regras";
+import { montarTime, type CandidatoTime, type Time } from "@/lib/equipe/time";
 import { lerEdital } from "./ler";
 
 const ACEITOS = ["pdf", "docx", "txt"] as const;
@@ -141,19 +143,9 @@ export async function criarRoteiro(db: SupabaseClient, editalId: string, ideia: 
     .eq("id", editalId)
     .single();
   falhou(error, "Leitura do edital");
-  const { data: candidatos } = await db
-    .from("edital_candidatos")
-    .select("aderencia, papel_sugerido, justificativa, avaliacao_humana, pesquisadores(nome, formacao)")
-    .eq("edital_id", editalId)
-    .order("aderencia", { ascending: false })
-    .limit(20);
-  const equipe: MembroEquipe[] = (candidatos ?? [])
-    .filter((c) => c.avaliacao_humana !== "incorreta" && (c.avaliacao_humana === "correta" || Number(c.aderencia) >= 0.3))
-    .slice(0, 8)
-    .map((c) => {
-      const p = c.pesquisadores as unknown as { nome: string; formacao: string | null } | null;
-      return { nome: p?.nome ?? "sem nome", formacao: p?.formacao ?? null, papel_sugerido: c.papel_sugerido as string | null, aderencia: Number(c.aderencia), justificativa: (c.justificativa ?? []) as string[] };
-    });
+  const { data: regrasLinha } = await db.from("editais").select("regras_equipe").eq("id", editalId).single();
+  const time = await timeDoEdital(db, editalId, (regrasLinha?.regras_equipe ?? null) as RegrasEquipe | null);
+  const equipe: MembroEquipe[] = time.membros.map((m) => ({ nome: m.nome, formacao: time.candidatos.find((c) => c.pesquisador_id === m.pesquisador_id)?.formacao ?? null, papel_sugerido: m.papel, aderencia: m.aderencia, justificativa: [m.motivo] }));
   const { conteudos, naoLidos } = await documentosDoEdital(db, editalId);
   const { error: eCota } = await db.rpc("verificar_cota", { p_tipo: "minutas" });
   if (eCota) throw new Error(eCota.message);
@@ -169,4 +161,29 @@ export async function criarRoteiro(db: SupabaseClient, editalId: string, ideia: 
   falhou(eM, "Gravação do roteiro");
   await db.from("editais").update({ status: "minuta_em_preparo" }).eq("id", editalId).eq("status", "em_analise");
   return data!.id as string;
+}
+
+/** Lê do edital e dos anexos as regras de composição da equipe e guarda no edital. */
+export async function analisarRegrasEquipe(db: SupabaseClient, editalId: string, chamar: ChamarModelo = chamarClaude) {
+  const { conteudos } = await documentosDoEdital(db, editalId);
+  const regras = await extrairRegrasEquipe(conteudos, chamar);
+  const { error } = await db.from("editais").update({ regras_equipe: regras, regras_equipe_em: new Date().toISOString() }).eq("id", editalId);
+  falhou(error, "Gravação das regras de equipe");
+  return regras;
+}
+
+/** Candidatos do match no formato do montador de time. */
+export async function timeDoEdital(db: SupabaseClient, editalId: string, regras: RegrasEquipe | null): Promise<Time & { candidatos: CandidatoTime[] }> {
+  const { data } = await db
+    .from("edital_candidatos")
+    .select("pesquisador_id, aderencia, avaliacao_humana, detalhes, pesquisadores(nome, formacao)")
+    .eq("edital_id", editalId)
+    .order("aderencia", { ascending: false })
+    .limit(40);
+  const candidatos: CandidatoTime[] = (data ?? []).map((c) => {
+    const p = c.pesquisadores as unknown as { nome: string; formacao: string | null } | null;
+    const d = c.detalhes as { areas?: CandidatoTime["areas"] } | null;
+    return { pesquisador_id: c.pesquisador_id as string, nome: p?.nome ?? "sem nome", formacao: p?.formacao ?? null, aderencia: Number(c.aderencia), avaliacao_humana: c.avaliacao_humana as string | null, areas: d?.areas ?? [] };
+  });
+  return { ...montarTime(candidatos, regras), candidatos };
 }

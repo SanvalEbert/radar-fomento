@@ -12,5 +12,5 @@ export function etapaValida(valor?: string): Etapa {
 }
 
 export function destinoEtapa(etapa: Etapa, editalId?: string): string {
-  return editalId ? `/editais/${encodeURIComponent(editalId)}#${etapa}` : `/editais?etapa=${etapa}`;
+  return editalId ? `/editais/${encodeURIComponent(editalId)}?etapa=${etapa}` : `/editais?etapa=${etapa}`;
 }

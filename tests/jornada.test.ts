@@ -3,7 +3,7 @@ import { destinoEtapa, etapaValida } from "@/lib/jornada";
 
 describe("jornada de oportunidades", () => {
   it("leva a etapa solicitada do edital selecionado", () => {
-    expect(destinoEtapa("match", "abc")).toBe("/editais/abc#match");
+    expect(destinoEtapa("match", "abc")).toBe("/editais/abc?etapa=match");
     expect(destinoEtapa("cronograma", "abc")).toBe("/editais/abc#cronograma");
   });
   it("solicita a escolha de um edital quando não há contexto", () => {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dbFalso, type Operacao } from "./apoio/db-falso";
 
 const importarEdital = vi.fn();
-vi.mock("@/lib/editais/servico", () => ({ importarEdital: (...a: unknown[]) => importarEdital(...a) }));
+vi.mock("@/lib/editais/servico", () => ({ importarEdital: (...a: unknown[]) => importarEdital(...a), analisarRegrasEquipe: async () => null }));
 const { lerOportunidade } = await import("@/lib/radar/selecionar");
 
 const PDF = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
