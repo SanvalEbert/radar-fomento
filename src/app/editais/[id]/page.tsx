@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Estrutura } from "@/components/Estrutura";
 import { EnvioArquivo } from "@/components/EnvioArquivo";
 import { AvaliacaoCandidato, RecalcularMatch } from "@/components/AcoesCandidato";
-import { AnalisarRegrasEquipe, AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, LinhaTarefa, type TarefaTela } from "@/components/Dossie";
+import { AnalisarRegrasEquipe, AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, LinhaTarefa, SituacaoEdital, type TarefaTela } from "@/components/Dossie";
 import { etapaValida, type Etapa } from "@/lib/jornada";
 import { timeDoEdital } from "@/lib/editais/servico";
 import { CATEGORIAS, type RegrasEquipe } from "@/lib/equipe/regras";
@@ -34,7 +34,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
   const { data: e } = await db.from("editais").select("*").eq("id", id).maybeSingle();
   if (!e) notFound();
   const [{ data: candidatos }, { data: minutas }, { data: areas }, { data: anexos }, { data: tarefas }, { data: origem }] = await Promise.all([
-    db.from("edital_candidatos").select("*, pesquisadores(nome, formacao, instituicao)").eq("edital_id", id).order("aderencia", { ascending: false }).limit(15),
+    db.from("edital_candidatos").select("*, pesquisadores(nome, formacao, instituicao)").eq("edital_id", id).order("aderencia", { ascending: false }).limit(200),
     db.from("minutas").select("id, tipo, titulo_projeto, created_at, secoes, conteudo").eq("edital_id", id).order("created_at", { ascending: false }),
     db.from("areas_competencia").select("id, nome"),
     db.from("edital_anexos").select("id, nome, origem_url, criado_em").eq("edital_id", id).order("criado_em"),
@@ -64,7 +64,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
             {alertas[0]?.tipo === "submissao" && <span style={{ color: "var(--laranja-texto)" }}> · faltam {alertas[0].diasRestantes} dias</span>}
           </p>
         </div>
-        <span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span>
+        {editor ? <SituacaoEdital editalId={id} atual={e.status} /> : <span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span>}
       </header>
 
       {etapa === "analise" && (

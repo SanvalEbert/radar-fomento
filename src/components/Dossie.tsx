@@ -179,3 +179,30 @@ export function AnalisarRegrasEquipe({ editalId, jaLidas }: { editalId: string; 
     </div>
   );
 }
+
+const SITUACOES: [string, string][] = [["em_analise", "Em análise"], ["minuta_em_preparo", "Minuta em preparo"], ["submetido", "Submetido"], ["descartado", "Descartado"], ["encerrado", "Encerrado"]];
+
+/** Situação do edital, alterada pela pessoa (Submetido, Descartado, Encerrado). */
+export function SituacaoEdital({ editalId, atual }: { editalId: string; atual: string }) {
+  const [valor, setValor] = useState(atual);
+  const [erro, setErro] = useState(false);
+  const router = useRouter();
+  async function mudar(novo: string) {
+    const antes = valor;
+    setValor(novo);
+    try {
+      await pedir(`/api/editais/${editalId}/situacao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: novo }) });
+      setErro(false);
+      router.refresh();
+    } catch { setValor(antes); setErro(true); }
+  }
+  return (
+    <div>
+      <label htmlFor={`situacao-${editalId}`} style={{ marginBottom: 4 }}>SITUAÇÃO</label>
+      <select id={`situacao-${editalId}`} value={valor} onChange={(e) => mudar(e.target.value)} style={{ minHeight: 36, fontSize: 13 }}>
+        {SITUACOES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+      </select>
+      {erro && <div style={{ fontSize: 12, color: "var(--laranja-texto)" }}>Não foi possível salvar.</div>}
+    </div>
+  );
+}
