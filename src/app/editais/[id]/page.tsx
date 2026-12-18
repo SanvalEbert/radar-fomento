@@ -50,6 +50,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
   const editor = papel === "editor";
   const regras = (e.regras_equipe ?? null) as RegrasEquipe | null;
   const time = etapa === "match" ? await timeDoEdital(db, id, regras) : null;
+  const { count: totalBase } = etapa === "match" ? await db.from("pesquisadores").select("id", { count: "exact", head: true }) : { count: null };
   const roteiro = (minutas ?? []).find((m) => m.tipo === "roteiro");
 
   return (
@@ -155,6 +156,12 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
         ) : <p className="fraco" style={{ margin: 0 }}>As regras ainda não foram lidas para este edital.</p>}
       </section>
 
+      {etapa === "match" && totalBase === 0 && (
+        <div className="aviso" role="status">
+          <strong>Esta conta ainda não tem pesquisadores cadastrados.</strong> O time e os candidatos saem da base de pesquisadores da própria conta.
+          Importe a planilha da base ou os currículos Lattes em <Link href="/importar">Importar Lattes e documentos</Link> e depois clique em Recalcular candidatos.
+        </div>
+      )}
       {time && (
         <section className="caixa" style={{ padding: 0 }}>
           <div style={{ padding: "18px 22px", borderBottom: "1px solid var(--linha)" }}>
