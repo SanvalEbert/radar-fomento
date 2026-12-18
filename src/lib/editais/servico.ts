@@ -1,3 +1,4 @@
+import { normalizarTexto } from "@/lib/normalizar";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Anexo, ChamarModelo } from "@/lib/ia/modelo";
 import { chamarClaude } from "@/lib/ia/modelo";
@@ -8,6 +9,7 @@ import { gerarMinuta, type EditalParaMinuta } from "@/lib/minuta/gerar";
 import { gerarRoteiro, type MembroEquipe } from "@/lib/minuta/roteiro";
 import { documentosDoEdital } from "./anexos";
 import { extrairRegrasEquipe, type RegrasEquipe } from "@/lib/equipe/regras";
+import { extrairProdutos, type Produtos } from "./produtos";
 import { montarTime, type CandidatoTime, type Time } from "@/lib/equipe/time";
 import { lerEdital } from "./ler";
 
@@ -143,13 +145,13 @@ export async function criarRoteiro(db: SupabaseClient, editalId: string, ideia: 
     .eq("id", editalId)
     .single();
   falhou(error, "Leitura do edital");
-  const { data: regrasLinha } = await db.from("editais").select("regras_equipe").eq("id", editalId).single();
+  const { data: regrasLinha } = await db.from("editais").select("regras_equipe, produtos").eq("id", editalId).single();
   const time = await timeDoEdital(db, editalId, (regrasLinha?.regras_equipe ?? null) as RegrasEquipe | null);
   const equipe: MembroEquipe[] = time.membros.map((m) => ({ nome: m.nome, formacao: time.candidatos.find((c) => c.pesquisador_id === m.pesquisador_id)?.formacao ?? null, papel_sugerido: m.papel, aderencia: m.aderencia, justificativa: [m.motivo] }));
   const { conteudos, naoLidos } = await documentosDoEdital(db, editalId);
   const { error: eCota } = await db.rpc("verificar_cota", { p_tipo: "minutas" });
   if (eCota) throw new Error(eCota.message);
-  const roteiro = await gerarRoteiro(edital as EditalParaMinuta, conteudos, equipe, ideia, chamar);
+  const roteiro = await gerarRoteiro(edital as EditalParaMinuta, conteudos, equipe, ideia, chamar, ((regrasLinha?.produtos ?? null) as Produtos | null)?.produtos ?? []);
   await db.rpc("registrar_uso", { p_tipo: "minutas" });
   const { modelo, ...conteudo } = roteiro;
   if (naoLidos.length) conteudo.alertas = [...conteudo.alertas, `Arquivos guardados que não puderam ser lidos (formato antigo ou protegido): ${naoLidos.join("; ")}. Converta para PDF ou .docx e envie de novo.`];
@@ -186,4 +188,48 @@ export async function timeDoEdital(db: SupabaseClient, editalId: string, regras:
     return { pesquisador_id: c.pesquisador_id as string, nome: p?.nome ?? "sem nome", formacao: p?.formacao ?? null, aderencia: Number(c.aderencia), avaliacao_humana: c.avaliacao_humana as string | null, areas: d?.areas ?? [] };
   });
   return { ...montarTime(candidatos, regras), candidatos };
+}
+
+/** Identifica, no edital e nos anexos, os produtos que a pesquisa pode gerar, e guarda no edital. */
+export async function analisarProdutos(db: SupabaseClient, editalId: string, chamar: ChamarModelo = chamarClaude) {
+  const [{ conteudos }, { data: areas }] = await Promise.all([
+    documentosDoEdital(db, editalId),
+    db.from("areas_competencia").select("nome").order("ordem"),
+  ]);
+  const produtos = await extrairProdutos(conteudos, (areas ?? []).map((a) => a.nome as string), chamar);
+  const { error } = await db.from("editais").update({ produtos, produtos_em: new Date().toISOString() }).eq("id", editalId);
+  falhou(error, "Gravação dos produtos");
+  return produtos;
+}
+
+export interface Contribuinte { pesquisador_id: string; nome: string; nota: number }
+
+/** Para cada produto, quem da base visível (própria ou compartilhada) tem nota 2 ou 3 nas áreas do produto. */
+export async function contribuintesPorProduto(db: SupabaseClient, produtos: Produtos | null): Promise<Contribuinte[][]> {
+  if (!produtos?.produtos.length) return [];
+  const { data: areas } = await db.from("areas_competencia").select("id, nome");
+  const idPorNome = new Map((areas ?? []).map((a) => [normalizarTexto(a.nome as string), a.id as number]));
+  const ids = [...new Set(produtos.produtos.flatMap((p) => p.areas.map((n) => idPorNome.get(normalizarTexto(n))).filter((x): x is number => x !== undefined)))];
+  if (!ids.length) return produtos.produtos.map(() => []);
+  const { data } = await db
+    .from("pesquisador_competencias")
+    .select("pesquisador_id, area_id, score, score_sugerido, pesquisadores!inner(nome, ativo)")
+    .in("area_id", ids);
+  const linhas = (data ?? []).map((l) => ({
+    pesquisador_id: l.pesquisador_id as string,
+    area_id: l.area_id as number,
+    nota: Number(l.score ?? (l.score_sugerido != null ? Number(l.score_sugerido) * 0.8 : 0)),
+    nome: (l.pesquisadores as unknown as { nome: string; ativo: boolean }).nome,
+    ativo: (l.pesquisadores as unknown as { nome: string; ativo: boolean }).ativo,
+  })).filter((l) => l.ativo && l.nota >= 2);
+  return produtos.produtos.map((p) => {
+    const alvo = new Set(p.areas.map((n) => idPorNome.get(normalizarTexto(n))).filter((x): x is number => x !== undefined));
+    const porPessoa = new Map<string, Contribuinte>();
+    for (const l of linhas.filter((x) => alvo.has(x.area_id))) {
+      const atual = porPessoa.get(l.pesquisador_id);
+      // Soma das notas nas áreas do produto: quem cobre mais áreas vem primeiro.
+      porPessoa.set(l.pesquisador_id, { pesquisador_id: l.pesquisador_id, nome: l.nome, nota: (atual?.nota ?? 0) + l.nota });
+    }
+    return [...porPessoa.values()].sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome)).slice(0, 5);
+  });
 }

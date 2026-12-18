@@ -61,7 +61,7 @@ export const SISTEMA_ROTEIRO = [
   "Escreva em português, em linguagem direta, sem adjetivos de valor e sem superlativos. Seja conciso: frases curtas, sem repetir o mesmo conteúdo em campos diferentes.",
 ].join("\n");
 
-function contexto(edital: EditalParaMinuta, equipe: MembroEquipe[], ideia: string | null, anexos: string[]) {
+function contexto(edital: EditalParaMinuta, equipe: MembroEquipe[], ideia: string | null, anexos: string[], produtos: { produto: string; exigencia: string; descricao: string }[] = []) {
   const secoes = edital.secoes_formulario.length
     ? edital.secoes_formulario.map((s) => `- ${s.nome}${s.limite_caracteres ? ` (até ${s.limite_caracteres} caracteres)` : ""}${s.orientacao ? `: ${s.orientacao}` : ""}`).join("\n")
     : "não identificadas na leitura";
@@ -80,6 +80,9 @@ function contexto(edital: EditalParaMinuta, equipe: MembroEquipe[], ideia: strin
       : "nenhum candidato; deixe a equipe vazia e registre em lacunas_da_equipe o perfil que o edital pede.",
     "",
     `IDEIA DO GRUPO: ${ideia?.trim() || "não informada; o roteiro deve orientar a construção da ideia a partir das linhas do edital."}`,
+    "",
+    "PRODUTOS IDENTIFICADOS NO EDITAL (considere-os nas seções de resultados, metas e impactos):",
+    produtos.length ? produtos.map((p) => `- ${p.produto} (${p.exigencia}): ${p.descricao}`).join("\n") : "não identificados.",
   ].join("\n");
 }
 
@@ -89,9 +92,10 @@ export async function gerarRoteiro(
   equipe: MembroEquipe[],
   ideia: string | null,
   chamar: ChamarModelo = chamarClaude,
+  produtos: { produto: string; exigencia: string; descricao: string }[] = [],
 ): Promise<Roteiro & { modelo: string }> {
   if (!documentos.length) throw new Error("O arquivo do edital não está disponível. Envie o PDF do edital novamente.");
-  const base = contexto(edital, equipe, ideia, documentos.filter((d) => d.titulo.startsWith("ANEXO")).map((d) => d.titulo.replace(/^ANEXO - /, "")));
+  const base = contexto(edital, equipe, ideia, documentos.filter((d) => d.titulo.startsWith("ANEXO")).map((d) => d.titulo.replace(/^ANEXO - /, "")), produtos);
   const [secoes, visao] = await Promise.all([
     chamar({
       sistema: SISTEMA_ROTEIRO,

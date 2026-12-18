@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { Estrutura } from "@/components/Estrutura";
 import { EnvioArquivo } from "@/components/EnvioArquivo";
 import { AvaliacaoCandidato, RecalcularMatch } from "@/components/AcoesCandidato";
-import { AnalisarRegrasEquipe, AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, LinhaTarefa, SituacaoEdital, type TarefaTela } from "@/components/Dossie";
+import { AnalisarRegrasEquipe, AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, IdentificarProdutos, LinhaTarefa, SituacaoEdital, type TarefaTela } from "@/components/Dossie";
+import { EXIGENCIA, TIPOS_PRODUTO, type Produtos } from "@/lib/editais/produtos";
 import { etapaValida, type Etapa } from "@/lib/jornada";
-import { timeDoEdital } from "@/lib/editais/servico";
+import { contribuintesPorProduto, timeDoEdital } from "@/lib/editais/servico";
 import { CATEGORIAS, type RegrasEquipe } from "@/lib/equipe/regras";
 import { TITULACAO } from "@/lib/equipe/time";
 import { divergenciaDePrazo, hojeNaBahia } from "@/lib/cronograma/planejar";
@@ -50,6 +51,8 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
   const editor = papel === "editor";
   const regras = (e.regras_equipe ?? null) as RegrasEquipe | null;
   const time = etapa === "match" ? await timeDoEdital(db, id, regras) : null;
+  const produtos = (e.produtos ?? null) as Produtos | null;
+  const contribuintes = etapa === "analise" ? await contribuintesPorProduto(db, produtos) : [];
   const { count: totalBase } = etapa === "match" ? await db.from("pesquisadores").select("id", { count: "exact", head: true }) : { count: null };
   const roteiro = (minutas ?? []).find((m) => m.tipo === "roteiro");
 
@@ -96,6 +99,45 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
           </ul>
         </section>
       </div>
+
+      <section className="caixa" id="produtos">
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, alignItems: "flex-end", marginBottom: 14 }}>
+          <div style={{ flex: "1 1 420px" }}>
+            <h2>Produtos da pesquisa</h2>
+            <p className="fraco" style={{ margin: "4px 0 0", fontSize: 13 }}>
+              {produtos ? `Identificados no edital e nos anexos em ${dataBr(e.produtos_em)}. Cada produto indica as competências necessárias e quem da base tem nota 2 ou 3 nas áreas relacionadas.` : "Entregas exigidas, resultados esperados e desdobramentos compatíveis com o objeto do edital, com as competências e as pessoas da base que cada produto envolve."}
+            </p>
+          </div>
+          {editor && <IdentificarProdutos editalId={id} jaLidos={Boolean(produtos)} />}
+        </div>
+        {produtos ? (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+              {produtos.produtos.map((p, i) => (
+                <article key={i} style={{ border: "1px solid var(--linha)", borderTop: `2px solid ${p.exigencia === "obrigatorio" ? "var(--laranja)" : p.exigencia === "esperado" ? "var(--azul-claro)" : "var(--linha-forte)"}`, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8, background: "var(--cartao-2)" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    <span className={`tag ${p.exigencia === "obrigatorio" ? "forte" : p.exigencia === "esperado" ? "azul" : ""}`}>{EXIGENCIA[p.exigencia]}</span>
+                    <span className="tag">{TIPOS_PRODUTO[p.tipo]}</span>
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: 16 }}>{p.produto}</h3>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{p.descricao}</p>
+                  {p.base_no_edital && <p className="fraco" style={{ margin: 0, fontSize: 12 }}>Base no edital: {p.base_no_edital}</p>}
+                  {!!p.competencias.length && <div style={{ fontSize: 13 }}><span className="rotulo">Competências</span><div style={{ marginTop: 4 }}>{p.competencias.join("; ")}</div></div>}
+                  {(p.publico || p.parceiros) && <div style={{ fontSize: 13 }}>{p.publico && <div><span className="fraco">Público:</span> {p.publico}</div>}{p.parceiros && <div><span className="fraco">Parceiros externos:</span> {p.parceiros}</div>}</div>}
+                  <div style={{ fontSize: 13, borderTop: "1px solid var(--linha)", paddingTop: 8 }}>
+                    <span className="rotulo">Quem da base contribui</span>
+                    <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      {(contribuintes[i] ?? []).map((c) => <Link key={c.pesquisador_id} href={`/pesquisadores/${c.pesquisador_id}`} className="tag" style={{ textDecoration: "none" }}>{c.nome}</Link>)}
+                      {!(contribuintes[i] ?? []).length && <span className="fraco">{p.areas.length ? "Ninguém na base com nota 2 ou 3 nas áreas do produto; competência a buscar fora da base." : "Produto sem área da taxonomia associada."}</span>}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {!!produtos.observacoes.length && <ul style={{ margin: "14px 0 0", paddingLeft: 18, fontSize: 13, color: "var(--texto-2)" }}>{produtos.observacoes.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+          </>
+        ) : <p className="fraco" style={{ margin: 0 }}>Os produtos ainda não foram identificados para este edital.</p>}
+      </section>
 
       <section className="caixa" id="anexos">
         <h2 style={{ marginBottom: 10 }}>Anexos do edital</h2>

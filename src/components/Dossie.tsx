@@ -206,3 +206,25 @@ export function SituacaoEdital({ editalId, atual }: { editalId: string; atual: s
     </div>
   );
 }
+
+/** Identifica no edital e nos anexos os produtos que a pesquisa pode gerar. */
+export function IdentificarProdutos({ editalId, jaLidos }: { editalId: string; jaLidos: boolean }) {
+  const [lendo, setLendo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const router = useRouter();
+  async function ler() {
+    setLendo(true); setErro(null);
+    try {
+      await pedir(`/api/editais/${editalId}/produtos`, { method: "POST" });
+      router.refresh();
+    } catch (e) { setErro((e as Error).message); }
+    setLendo(false);
+  }
+  return (
+    <div className="filtros">
+      <button className={`botao${jaLidos ? " secundario" : ""}`} type="button" onClick={ler} disabled={lendo}>{lendo ? "Identificando produtos…" : jaLidos ? "Identificar de novo" : "Identificar produtos da pesquisa"}</button>
+      {lendo && <span className="fraco" role="status" style={{ fontSize: 13 }}>Lendo o edital e os anexos. Leva cerca de 1 minuto.</span>}
+      {erro && <p role="alert" style={erroEstilo}>{erro}</p>}
+    </div>
+  );
+}
