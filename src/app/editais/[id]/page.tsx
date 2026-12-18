@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Estrutura } from "@/components/Estrutura";
 import { EnvioArquivo } from "@/components/EnvioArquivo";
 import { AvaliacaoCandidato, RecalcularMatch } from "@/components/AcoesCandidato";
+import { AnexosDoEdital, ConfirmarPrazo, GerarRoteiro, LinhaTarefa, type TarefaTela } from "@/components/Dossie";
+import { divergenciaDePrazo, hojeNaBahia } from "@/lib/cronograma/planejar";
 import { sessaoAtual } from "@/lib/supabase/servidor";
 import { proximosAlertas, type Marco } from "@/lib/editais/alertas";
 import { dataBr, indice, MARCO, moeda, PAPEL, STATUS_EDITAL } from "@/lib/formato";
@@ -22,15 +24,20 @@ async function Conteudo({ id }: { id: string }) {
   if (!papel) return null;
   const { data: e } = await db.from("editais").select("*").eq("id", id).maybeSingle();
   if (!e) notFound();
-  const [{ data: candidatos }, { data: minutas }, { data: areas }] = await Promise.all([
+  const [{ data: candidatos }, { data: minutas }, { data: areas }, { data: anexos }, { data: tarefas }, { data: origem }] = await Promise.all([
     db.from("edital_candidatos").select("*, pesquisadores(nome, formacao, instituicao)").eq("edital_id", id).order("aderencia", { ascending: false }).limit(15),
-    db.from("minutas").select("id, titulo_projeto, created_at, secoes").eq("edital_id", id).order("created_at", { ascending: false }),
+    db.from("minutas").select("id, tipo, titulo_projeto, created_at, secoes, conteudo").eq("edital_id", id).order("created_at", { ascending: false }),
     db.from("areas_competencia").select("id, nome"),
+    db.from("edital_anexos").select("id, nome, origem_url, criado_em").eq("edital_id", id).order("criado_em"),
+    db.from("edital_tarefas").select("id, titulo, descricao, responsavel, data, concluida").eq("edital_id", id).order("data").order("ordem"),
+    db.from("oportunidade_usuario").select("oportunidades(prazo)").eq("edital_id", id).maybeSingle(),
   ]);
+  const prazoRadar = (origem?.oportunidades as unknown as { prazo: string | null } | null)?.prazo ?? null;
+  const divergencia = divergenciaDePrazo(e.prazo_submissao, prazoRadar);
   const nomeArea = new Map((areas ?? []).map((a) => [a.id as number, a.nome as string]));
   const cronograma = (e.cronograma ?? []) as Marco[];
   const alertas = proximosAlertas(cronograma);
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeNaBahia();
   const editor = papel === "editor";
 
   return (
@@ -104,24 +111,48 @@ async function Conteudo({ id }: { id: string }) {
       </section>
 
       <section className="caixa" id="minuta">
-        <h2 style={{ marginBottom: 12 }}>Minuta de submissão</h2>
+        <h2 style={{ marginBottom: 6 }}>Minuta-roteiro de submissão</h2>
+        <p className="fraco" style={{ margin: "0 0 16px", fontSize: 14 }}>Um documento Word para o grupo: o que o edital e os anexos pedem em cada seção, como cada uma será avaliada, quem escreve, perguntas orientadoras, texto inicial, documentos, orçamento e cronograma. O grupo trabalha no arquivo e envia a proposta na plataforma do edital.</p>
+
+        <h3 style={{ fontSize: 15, margin: "0 0 8px" }}>Anexos do edital</h3>
+        <ul style={{ margin: "0 0 12px", padding: 0, listStyle: "none", fontSize: 14 }}>
+          {(anexos ?? []).map((a) => (
+            <li key={a.id} style={{ padding: "6px 0", borderBottom: "1px solid var(--linha)" }}>
+              {a.nome}{a.origem_url ? <span className="fraco" style={{ fontSize: 12 }}> · <a href={a.origem_url} target="_blank" rel="noreferrer">origem</a></span> : <span className="fraco" style={{ fontSize: 12 }}> · enviado por você</span>}
+            </li>
+          ))}
+          {!anexos?.length && <li className="fraco">Nenhum anexo guardado. Formulários, modelos de proposta e termos melhoram o roteiro.</li>}
+        </ul>
+        {editor && <AnexosDoEdital editalId={id} temOrigem={Boolean(e.url_fonte)} />}
+
+        <h3 style={{ fontSize: 15, margin: "22px 0 8px" }}>Roteiros gerados</h3>
         {(minutas ?? []).map((m) => (
-          <div key={m.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--linha)" }}>
+          <div key={m.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--linha)", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "baseline" }}>
             <Link href={`/editais/${id}/minuta/${m.id}`}>{m.titulo_projeto}</Link>
-            <span className="fraco mono" style={{ fontSize: 12 }}> · {new Date(m.created_at).toLocaleString("pt-BR", { timeZone: "America/Bahia" })} · {(m.secoes as { situacao: string }[]).filter((s) => s.situacao === "pronta").length} de {(m.secoes as unknown[]).length} seções prontas</span>
+            <span className="fraco mono" style={{ fontSize: 12 }}>
+              {new Date(m.created_at).toLocaleString("pt-BR", { timeZone: "America/Bahia" })}
+              {m.tipo === "roteiro" ? ` · roteiro com ${((m.conteudo as { secoes?: unknown[] } | null)?.secoes ?? []).length} seções` : ` · adequação de projeto · ${(m.secoes as { situacao: string }[]).filter((x) => x.situacao === "pronta").length} de ${(m.secoes as unknown[]).length} seções prontas`}
+            </span>
+            {m.tipo === "roteiro" && <a className="tag forte" href={`/api/editais/${id}/minuta/${m.id}/docx`} style={{ textDecoration: "none" }}>baixar Word</a>}
           </div>
         ))}
+        {!minutas?.length && <p className="fraco" style={{ margin: "0 0 8px" }}>Nenhum roteiro gerado ainda.</p>}
+        {editor && <div style={{ marginTop: 16 }}><GerarRoteiro editalId={id} anexos={anexos?.length ?? 0} /></div>}
+
         {editor && (
-          <div style={{ marginTop: 16 }}>
-            <EnvioArquivo
-              endpoint={`/api/editais/${id}/minuta`}
-              rotulo="TEXTO DO SEU PROJETO (PDF, WORD OU TEXTO)"
-              botao="Gerar minuta"
-              aceita=".pdf,.docx,.txt"
-              esperando="Comparando o projeto com o edital, seção por seção. Isso leva de 1 a 3 minutos."
-              destino={`/editais/${id}/minuta/{minutaId}`}
-            />
-          </div>
+          <details style={{ marginTop: 20 }}>
+            <summary style={{ cursor: "pointer", fontSize: 14 }}>Já tem um projeto escrito? Compare com o edital seção por seção</summary>
+            <div style={{ marginTop: 12 }}>
+              <EnvioArquivo
+                endpoint={`/api/editais/${id}/minuta`}
+                rotulo="TEXTO DO SEU PROJETO (PDF, WORD OU TEXTO)"
+                botao="Comparar com o edital"
+                aceita=".pdf,.docx,.txt"
+                esperando="Comparando o projeto com o edital, seção por seção. Isso leva de 1 a 3 minutos."
+                destino={`/editais/${id}/minuta/{minutaId}`}
+              />
+            </div>
+          </details>
         )}
       </section>
 
@@ -154,6 +185,28 @@ async function Conteudo({ id }: { id: string }) {
           {!alertas.length && <p className="fraco" style={{ margin: 0 }}>Nenhum marco futuro.</p>}
         </section>
       </div>
+      <section className="caixa" style={{ padding: 0 }}>
+        <div style={{ padding: "18px 22px", borderBottom: "1px solid var(--linha)", display: "flex", flexWrap: "wrap", gap: 16, justifyContent: "space-between", alignItems: "flex-end" }}>
+          <div style={{ flex: "1 1 360px" }}>
+            <h2>Plano interno de preparação</h2>
+            <p className="fraco" style={{ margin: "4px 0 0", fontSize: 13 }}>Montado de trás para frente a partir do prazo confirmado, com margem de 2 dias. As tarefas de hoje e de amanhã entram nos avisos por e-mail.</p>
+            {divergencia && <p className="aviso" style={{ margin: "10px 0 0", fontSize: 14 }}>{divergencia}</p>}
+            {e.prazo_confirmado && <p style={{ margin: "8px 0 0", fontSize: 14 }}>Prazo confirmado: <strong>{dataBr(e.prazo_confirmado)}</strong></p>}
+          </div>
+          {editor && <ConfirmarPrazo editalId={id} sugerido={e.prazo_submissao} confirmado={e.prazo_confirmado} temTarefas={Boolean(tarefas?.length)} />}
+        </div>
+        {tarefas?.length ? (
+          <>
+            <div className="rolagem">
+              <table style={{ minWidth: 720 }}>
+                <thead><tr><th scope="col" style={{ width: 50 }}>FEITA</th><th scope="col" style={{ width: 160 }}>DATA</th><th scope="col">TAREFA</th><th scope="col" style={{ width: 220 }}>RESPONSÁVEL</th></tr></thead>
+                <tbody>{(tarefas as TarefaTela[]).map((t) => <LinhaTarefa key={t.id} editalId={id} tarefa={t} hoje={hoje} />)}</tbody>
+              </table>
+            </div>
+            <p style={{ margin: 0, padding: "14px 22px", fontSize: 14 }}><a href={`/api/editais/${id}/agenda`}>Baixar para a agenda (.ics)</a> <span className="fraco">· marcos do edital e tarefas abertas, com lembrete na véspera</span></p>
+          </>
+        ) : <p className="fraco" style={{ margin: 0, padding: "14px 22px" }}>Confirme o prazo para gerar as tarefas.</p>}
+      </section>
     </>
   );
 }

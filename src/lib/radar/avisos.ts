@@ -18,13 +18,16 @@ const dataBr = (iso: string) => iso.split("-").reverse().join("/");
  * prazos de submissão dos editais da conta a 7, 3 e 1 dia e chamadas novas com triagem alta pela base da própria conta.
  */
 export async function montarAvisos(db: SupabaseClient, hoje: string, baseUrl: string): Promise<AvisosDaConta[]> {
-  const [{ data: perfis }, { data: editais }, { data: novas }, { data: notas }, { data: situacoes }] = await Promise.all([
+  const amanha = new Date(Date.parse(`${hoje}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const [{ data: perfis }, { data: editais }, { data: novas }, { data: notas }, { data: situacoes }, { data: tarefas }] = await Promise.all([
     db.from("perfis").select("id, email, fontes_desligadas"),
-    db.from("editais").select("id, dono_id, titulo, prazo_submissao, status").not("prazo_submissao", "is", null).not("status", "in", "(descartado,encerrado,submetido)"),
+    db.from("editais").select("id, dono_id, titulo, prazo_submissao, prazo_confirmado, status").not("status", "in", "(descartado,encerrado,submetido)"),
     db.from("oportunidades").select("id, fonte_id, titulo, agencia, prazo, areas_triagem").gte("primeira_coleta", `${hoje}T00:00:00-03:00`),
     db.from("pesquisador_competencias").select("dono_id, area_id, pesquisador_id").gte("score", 2),
     db.from("oportunidade_usuario").select("dono_id, oportunidade_id, status").eq("status", "descartada"),
+    db.from("edital_tarefas").select("id, dono_id, edital_id, titulo, responsavel, data").eq("concluida", false).gte("data", hoje).lte("data", amanha).order("data"),
   ]);
+  const tituloEdital = new Map((editais ?? []).map((e) => [e.id as string, e.titulo as string]));
 
   const cobertura = new Map<string, Map<number, Set<string>>>();
   for (const n of notas ?? []) {
@@ -37,10 +40,21 @@ export async function montarAvisos(db: SupabaseClient, hoje: string, baseUrl: st
   return (perfis ?? []).map((p) => {
     const avisos: Aviso[] = [];
     for (const e of (editais ?? []).filter((x) => x.dono_id === p.id)) {
-      const dias = diasEntre(hoje, e.prazo_submissao as string);
+      // O prazo confirmado pela pessoa prevalece sobre o lido do edital.
+      const prazo = (e.prazo_confirmado ?? e.prazo_submissao) as string | null;
+      if (!prazo) continue;
+      const dias = diasEntre(hoje, prazo);
       if (DIAS_AVISO.includes(dias)) {
         avisos.push({ chave: `${p.id}:prazo:${e.id}:${dias}`, titulo: `Faltam ${dias} ${dias === 1 ? "dia" : "dias"} para a submissão`, linhas: [`${e.titulo}`, `${baseUrl}/editais/${e.id}`] });
       }
+    }
+    const minhasTarefas = (tarefas ?? []).filter((t) => t.dono_id === p.id && tituloEdital.has(t.edital_id as string));
+    if (minhasTarefas.length) {
+      avisos.push({
+        chave: `${p.id}:tarefas:${hoje}:${minhasTarefas.map((t) => t.id).join(",")}`,
+        titulo: `${minhasTarefas.length} ${minhasTarefas.length === 1 ? "tarefa" : "tarefas"} do cronograma para hoje ou amanhã`,
+        linhas: minhasTarefas.map((t) => `${t.data === hoje ? "Hoje" : "Amanhã"} · ${t.titulo}${t.responsavel ? ` (${t.responsavel})` : ""} · ${tituloEdital.get(t.edital_id as string)} · ${baseUrl}/editais/${t.edital_id}#cronograma`),
+      });
     }
     const desligadas = new Set((p.fontes_desligadas ?? []) as number[]);
     const minhaCobertura = new Map([...(cobertura.get(p.id) ?? new Map<number, Set<string>>()).entries()].map(([a, s]) => [a, s.size]));
@@ -61,6 +75,25 @@ export async function montarAvisos(db: SupabaseClient, hoje: string, baseUrl: st
 }
 
 export type EnviarEmail = (msg: { para: string[]; assunto: string; texto: string }) => Promise<{ enviado: boolean; motivo?: string }>;
+
+/** Envio pelo Gmail (SMTP com senha de app), se SMTP_USUARIO e SMTP_SENHA estiverem configurados. */
+export const enviarPorGmail: EnviarEmail = async ({ para, assunto, texto }) => {
+  const usuario = process.env.SMTP_USUARIO?.trim();
+  const senha = process.env.SMTP_SENHA?.replace(/\s+/g, "");
+  if (!usuario || !senha) return { enviado: false, motivo: "E-mail não configurado (SMTP_USUARIO e SMTP_SENHA)." };
+  const { createTransport } = await import("nodemailer");
+  const transporte = createTransport({ host: process.env.SMTP_HOST || "smtp.gmail.com", port: 465, secure: true, auth: { user: usuario, pass: senha } });
+  try {
+    await transporte.sendMail({ from: `"Radar de Fomento" <${usuario}>`, to: para, subject: assunto, text: texto });
+    return { enviado: true };
+  } catch (e) {
+    return { enviado: false, motivo: `O servidor de e-mail recusou o envio: ${(e as Error).message}` };
+  }
+};
+
+/** Usa o Gmail quando configurado; senão, o Resend. */
+export const enviarEmailPadrao: EnviarEmail = (msg) =>
+  process.env.SMTP_USUARIO ? enviarPorGmail(msg) : enviarPorResend(msg);
 
 /** Envio pelo Resend, se RESEND_API_KEY e ALERTAS_REMETENTE estiverem configurados. */
 export const enviarPorResend: EnviarEmail = async ({ para, assunto, texto }) => {
@@ -83,7 +116,7 @@ export function compor(avisos: Aviso[]) {
 }
 
 /** Envia a cada conta um único e-mail com os avisos que ela ainda não recebeu, e registra para não repetir. */
-export async function enviarAvisos(db: SupabaseClient, contas: AvisosDaConta[], enviar: EnviarEmail = enviarPorResend) {
+export async function enviarAvisos(db: SupabaseClient, contas: AvisosDaConta[], enviar: EnviarEmail = enviarEmailPadrao) {
   if (!contas.length) return { enviados: 0, contas: 0, motivo: "Nenhum aviso hoje." };
   const chaves = contas.flatMap((c) => c.avisos.map((a) => a.chave));
   const { data: ja } = await db.from("alertas_enviados").select("chave").in("chave", chaves);

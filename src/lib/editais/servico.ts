@@ -5,6 +5,8 @@ import { pastaDaConta, sha256 } from "@/lib/importacao/importar";
 import { extrairTexto } from "@/lib/documentos/texto";
 import { calcularMatch, type EditalParaMatch, type PesquisadorParaMatch } from "@/lib/match/calcular";
 import { gerarMinuta, type EditalParaMinuta } from "@/lib/minuta/gerar";
+import { gerarRoteiro, type MembroEquipe } from "@/lib/minuta/roteiro";
+import { documentosDoEdital } from "./anexos";
 import { lerEdital } from "./ler";
 
 const ACEITOS = ["pdf", "docx", "txt"] as const;
@@ -22,7 +24,7 @@ export async function anexoDoArquivo(nome: string, bytes: Uint8Array): Promise<A
   return { tipo: "texto", texto, titulo: nome };
 }
 
-async function guardarArquivo(db: SupabaseClient, nome: string, bytes: Uint8Array, tipo: "edital" | "projeto", enviadoPor: string | null) {
+export async function guardarArquivo(db: SupabaseClient, nome: string, bytes: Uint8Array, tipo: "edital" | "projeto" | "anexo", enviadoPor: string | null) {
   const hash = await sha256(bytes);
   const { data: existente } = await db.from("documentos").select("id").eq("sha256", hash).maybeSingle();
   if (existente) return { id: existente.id as string, novo: false };
@@ -124,6 +126,47 @@ export async function criarMinuta(
     .select("id")
     .single();
   falhou(eM, "Gravação da minuta");
+  await db.from("editais").update({ status: "minuta_em_preparo" }).eq("id", editalId).eq("status", "em_analise");
+  return data!.id as string;
+}
+
+/**
+ * Minuta-roteiro: lê o edital e os anexos guardados, junta a equipe sugerida pelo match
+ * (sem os nomes marcados como indicação incorreta) e gera o roteiro para o grupo. Não exige projeto pronto.
+ */
+export async function criarRoteiro(db: SupabaseClient, editalId: string, ideia: string | null, chamar: ChamarModelo = chamarClaude) {
+  const { data: edital, error } = await db
+    .from("editais")
+    .select("titulo, objetivo, linhas_tematicas, criterios_avaliacao, secoes_formulario, documentos_exigidos, elegibilidade, valores, vigencia_meses")
+    .eq("id", editalId)
+    .single();
+  falhou(error, "Leitura do edital");
+  const { data: candidatos } = await db
+    .from("edital_candidatos")
+    .select("aderencia, papel_sugerido, justificativa, avaliacao_humana, pesquisadores(nome, formacao)")
+    .eq("edital_id", editalId)
+    .order("aderencia", { ascending: false })
+    .limit(20);
+  const equipe: MembroEquipe[] = (candidatos ?? [])
+    .filter((c) => c.avaliacao_humana !== "incorreta" && (c.avaliacao_humana === "correta" || Number(c.aderencia) >= 0.3))
+    .slice(0, 8)
+    .map((c) => {
+      const p = c.pesquisadores as unknown as { nome: string; formacao: string | null } | null;
+      return { nome: p?.nome ?? "sem nome", formacao: p?.formacao ?? null, papel_sugerido: c.papel_sugerido as string | null, aderencia: Number(c.aderencia), justificativa: (c.justificativa ?? []) as string[] };
+    });
+  const { conteudos, naoLidos } = await documentosDoEdital(db, editalId);
+  const { error: eCota } = await db.rpc("verificar_cota", { p_tipo: "minutas" });
+  if (eCota) throw new Error(eCota.message);
+  const roteiro = await gerarRoteiro(edital as EditalParaMinuta, conteudos, equipe, ideia, chamar);
+  await db.rpc("registrar_uso", { p_tipo: "minutas" });
+  const { modelo, ...conteudo } = roteiro;
+  if (naoLidos.length) conteudo.alertas = [...conteudo.alertas, `Arquivos guardados que não puderam ser lidos (formato antigo ou protegido): ${naoLidos.join("; ")}. Converta para PDF ou .docx e envie de novo.`];
+  const { data, error: eM } = await db
+    .from("minutas")
+    .insert({ edital_id: editalId, tipo: "roteiro", titulo_projeto: roteiro.titulo_sugerido, conteudo, ideia: ideia?.trim() || null, secoes: [], alertas: conteudo.alertas, modelo })
+    .select("id")
+    .single();
+  falhou(eM, "Gravação do roteiro");
   await db.from("editais").update({ status: "minuta_em_preparo" }).eq("id", editalId).eq("status", "em_analise");
   return data!.id as string;
 }
