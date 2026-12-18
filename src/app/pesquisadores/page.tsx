@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 interface Linha {
   id: string;
+  dono_id: string;
   nome: string;
   instituicao: string | null;
   confianca_perfil: string | null;
@@ -25,14 +26,14 @@ export default async function Pesquisadores({ searchParams }: { searchParams: Pr
 }
 
 async function Conteudo({ q, area, confianca }: { q: string; area: string; confianca: string }) {
-  const { db, papel } = await sessaoAtual();
+  const { db, papel, user } = await sessaoAtual();
   if (!papel) return null;
   const [{ data: areas }, { data: resumo }, { data: lista, error }, { count: docs }] = await Promise.all([
     db.from("areas_competencia").select("id, nome, ordem").order("ordem"),
     db.from("resumo_competencias").select("*").order("ordem"),
     db
       .from("pesquisadores")
-      .select("id, nome, instituicao, confianca_perfil, potencial_lideranca, lattes_atualizado_em, pesquisador_competencias(area_id, score, score_sugerido)")
+      .select("id, dono_id, nome, instituicao, confianca_perfil, potencial_lideranca, lattes_atualizado_em, pesquisador_competencias(area_id, score, score_sugerido)")
       .eq("ativo", true)
       .order("nome"),
     db.from("documentos").select("id", { count: "exact", head: true }).eq("status", "processado"),
@@ -114,7 +115,7 @@ async function Conteudo({ q, area, confianca }: { q: string; area: string; confi
                   <tr key={p.id}>
                     <th scope="row" style={{ fontWeight: 500 }}>
                       <Link href={`/pesquisadores/${p.id}`} style={{ color: "var(--texto)", textDecoration: "none" }}>{p.nome}</Link>
-                      <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{p.instituicao}</div>
+                      <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{p.instituicao}{p.dono_id !== user?.id && <span className="tag azul" style={{ marginLeft: 6 }}>base compartilhada</span>}</div>
                     </th>
                     <td>
                       {fortes.length ? fortes.map((c) => (

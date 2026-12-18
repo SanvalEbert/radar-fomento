@@ -9,7 +9,10 @@ type Secao = "radar" | "pesquisadores" | "importar" | "editais" | "perfil";
 
 export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { ativa: Secao; children: React.ReactNode; etapa?: Etapa; editalId?: string; minuta?: boolean }) {
   const { db, user, perfil, admin } = await sessaoAtual();
-  const { data: editalAtual } = user && editalId ? await db.from("editais").select("titulo").eq("id", editalId).maybeSingle() : { data: null };
+  const { data: emTrabalho } = user && ativa === "editais" || user && ativa === "radar"
+    ? await db.from("editais").select("id, titulo").not("status", "in", "(descartado,encerrado)").order("prazo_submissao", { ascending: true, nullsFirst: false })
+    : { data: null };
+  const editalAtual = editalId ? (emTrabalho ?? []).find((e) => e.id === editalId) ?? (await db.from("editais").select("id, titulo").eq("id", editalId).maybeSingle()).data : null;
   return (
     <div className="app">
       <nav className="menu" aria-label="Principal">
@@ -35,7 +38,7 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
                 Bem-vindo. Complete seu perfil e escolha as fontes que quer acompanhar: <Link href="/perfil">Meu perfil e radar</Link>.
               </div>
             )}
-            <Jornada radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalAtual ? editalId : undefined} editalTitulo={editalAtual?.titulo} minuta={minuta} />
+            <Jornada radar={ativa === "radar"} etapa={ativa === "editais" ? etapa ?? "analise" : undefined} editalId={editalAtual ? editalId : undefined} editalTitulo={editalAtual?.titulo} editais={(emTrabalho ?? []) as { id: string; titulo: string }[]} minuta={minuta} />
             {children}
             <NavegacaoFlutuante />
           </>

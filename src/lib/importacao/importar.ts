@@ -36,7 +36,8 @@ function falhou(erro: { message: string } | null, contexto: string) {
 }
 
 async function pessoasConhecidas(db: SupabaseClient): Promise<PesquisadorConhecido[]> {
-  const { data, error } = await db.from("pesquisadores").select("id, nome_normalizado, lattes_id, orcid, email");
+  // Só a base da própria conta: a base compartilhada por outra conta é apenas consultada.
+  const { data, error } = await db.from("pesquisadores").select("id, nome_normalizado, lattes_id, orcid, email").eq("dono_id", await pastaDaConta(db));
   falhou(error, "Leitura dos pesquisadores");
   return data ?? [];
 }
@@ -154,7 +155,7 @@ async function importarPlanilha(db: SupabaseClient, bytes: Uint8Array): Promise<
   }
 
   const pessoas = await pessoasConhecidas(db);
-  const { data: comCodigo } = await db.from("pesquisadores").select("id, codigo_planilha").not("codigo_planilha", "is", null);
+  const { data: comCodigo } = await db.from("pesquisadores").select("id, codigo_planilha").eq("dono_id", await pastaDaConta(db)).not("codigo_planilha", "is", null);
   const porCodigo = new Map((comCodigo ?? []).map((p) => [p.codigo_planilha as number, p.id as string]));
   const idPorCodigo = new Map<number, string>();
 
@@ -180,7 +181,7 @@ async function importarPlanilha(db: SupabaseClient, bytes: Uint8Array): Promise<
   if (conteudo.notas.length) {
     const areas = await areasDaTaxonomia(db);
     const areaPorNome = new Map(areas.map((a) => [normalizarTexto(a.nome), a.id]));
-    const { data: manuais } = await db.from("pesquisador_competencias").select("pesquisador_id, area_id").eq("origem", "manual");
+    const { data: manuais } = await db.from("pesquisador_competencias").select("pesquisador_id, area_id").eq("dono_id", await pastaDaConta(db)).eq("origem", "manual");
     const protegidas = new Set((manuais ?? []).map((m) => `${m.pesquisador_id}:${m.area_id}`));
     const linhas = conteudo.notas.flatMap((n) => {
       const pesquisadorId = idPorCodigo.get(n.codigo);

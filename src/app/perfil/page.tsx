@@ -1,10 +1,10 @@
 import { Estrutura } from "@/components/Estrutura";
 import { sessaoAtual } from "@/lib/supabase/servidor";
-import { salvarPerfil } from "./acoes";
+import { compartilharBase, deixarDeCompartilhar, salvarPerfil } from "./acoes";
 
 export const dynamic = "force-dynamic";
 
-type Busca = { salvo?: string; erro?: string; "bem-vindo"?: string };
+type Busca = { salvo?: string; erro?: string; "bem-vindo"?: string; compartilhada?: string };
 
 export default async function Perfil({ searchParams }: { searchParams: Promise<Busca> }) {
   const busca = await searchParams;
@@ -15,11 +15,14 @@ async function Conteudo({ busca }: { busca: Busca }) {
   const { db, perfil, user } = await sessaoAtual();
   if (!user || !perfil) return <div className="aviso">Não foi possível carregar seu perfil. Saia e entre de novo.</div>;
   const mes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit" }).format(new Date());
-  const [{ data: fontes }, { data: uso }, { count: pesquisadores }] = await Promise.all([
+  const [{ data: fontes }, { data: uso }, { count: pesquisadores }, { data: compartilhamentos }] = await Promise.all([
     db.from("fontes").select("id, nome, agencia, observacao").eq("ativa", true).order("id"),
     db.from("uso_mensal").select("leituras, minutas").eq("mes", mes).maybeSingle(),
-    db.from("pesquisadores").select("id", { count: "exact", head: true }),
+    db.from("pesquisadores").select("id", { count: "exact", head: true }).eq("dono_id", user.id),
+    db.from("bases_compartilhadas").select("id, dono_id, dono_email, convidado_email, criado_em").order("criado_em"),
   ]);
+  const minhas = (compartilhamentos ?? []).filter((c) => c.dono_id === user.id);
+  const comigo = (compartilhamentos ?? []).filter((c) => c.dono_id !== user.id);
   const desligadas = new Set(perfil.fontes_desligadas ?? []);
 
   return (
@@ -29,7 +32,7 @@ async function Conteudo({ busca }: { busca: Busca }) {
           <div className="rotulo">Sua conta</div>
           <h1>Meu perfil e radar</h1>
           <p className="fraco" style={{ marginTop: 6, fontSize: 14, maxWidth: 680 }}>
-            Tudo o que você faz aqui (base de pesquisadores, editais lidos, match e minutas) fica visível só para a sua conta.
+            Editais lidos, match, minutas e cronogramas ficam visíveis só para a sua conta. A base de pesquisadores também, a menos que você a compartilhe abaixo.
             As chamadas de fomento são coletadas uma vez por dia para todos; você escolhe quais fontes aparecem no seu radar.
           </p>
         </div>
@@ -65,6 +68,37 @@ async function Conteudo({ busca }: { busca: Busca }) {
 
         <button className="botao" type="submit">Salvar perfil e radar</button>
       </form>
+
+      <section className="caixa" id="compartilhar" style={{ marginTop: 16 }}>
+        <h2 style={{ marginTop: 0 }}>Base de pesquisadores compartilhada</h2>
+        <p className="fraco" style={{ fontSize: 14, marginTop: 6 }}>
+          Contas autorizadas consultam a sua base (pesquisadores, competências e produções) para o match, o time sugerido e a triagem do radar.
+          Só você altera ou importa dados na sua base. Compartilhe apenas com quem tem autorização para tratar esses dados pessoais.
+        </p>
+        {busca.compartilhada && <p role="status" style={{ color: "var(--texto-2)" }}>Base compartilhada. A outra conta passa a ver seus pesquisadores no próximo acesso.</p>}
+        <form action={compartilharBase} className="filtros" style={{ marginBottom: 14 }}>
+          <div style={{ flex: "1 1 280px" }}>
+            <label htmlFor="email-compartilhar">E-MAIL DA CONTA QUE PODE CONSULTAR SUA BASE</label>
+            <input id="email-compartilhar" name="email" type="email" required placeholder="pessoa@instituicao.br" style={{ width: "100%" }} />
+          </div>
+          <button className="botao" type="submit">Compartilhar</button>
+        </form>
+        <ul style={{ margin: 0, padding: 0, listStyle: "none", fontSize: 14 }}>
+          {minhas.map((c) => (
+            <li key={c.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: "8px 0", borderTop: "1px solid var(--linha)" }}>
+              <span style={{ flex: "1 1 220px" }}>{c.convidado_email}</span>
+              <form action={deixarDeCompartilhar}><input type="hidden" name="id" value={c.id} /><button className="link" type="submit">Remover acesso</button></form>
+            </li>
+          ))}
+          {!minhas.length && <li className="fraco">Sua base não está compartilhada com nenhuma conta.</li>}
+        </ul>
+        {!!comigo.length && (
+          <>
+            <h3 style={{ fontSize: 15, margin: "18px 0 6px" }}>Bases compartilhadas com você</h3>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>{comigo.map((c) => <li key={c.id}>Base de {c.dono_email || "outra conta"}</li>)}</ul>
+          </>
+        )}
+      </section>
 
       <section className="caixa" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0 }}>Uso neste mês</h2>

@@ -1,32 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ETAPAS, destinoEtapa, type Etapa } from "@/lib/jornada";
 
 const CHAVE = "radar-fomento:edital-atual";
-interface EditalAtual { id: string; titulo: string }
+interface EditalCurto { id: string; titulo: string }
+const TODOS = "__todos__";
 
 /**
- * Barra da jornada. Lembra o edital em trabalho (neste navegador), para que as etapas
- * levem direto a ele mesmo quando a pessoa está no radar ou em outra página.
+ * Barra da jornada. A pessoa pode trabalhar vários editais: o seletor troca o edital em trabalho
+ * ou abre a visão de todos os editais na etapa atual (time de cada um, minutas, agenda unificada).
+ * O último edital aberto fica lembrado neste navegador.
  */
-export function Jornada({ etapa, editalId, editalTitulo, radar = false }: {
-  etapa?: Etapa; editalId?: string; editalTitulo?: string; radar?: boolean; minuta?: boolean;
+export function Jornada({ etapa, editalId, editalTitulo, editais = [], radar = false }: {
+  etapa?: Etapa; editalId?: string; editalTitulo?: string; editais?: EditalCurto[]; radar?: boolean; minuta?: boolean;
 }) {
-  const [atual, setAtual] = useState<EditalAtual | null>(editalId && editalTitulo ? { id: editalId, titulo: editalTitulo } : null);
+  const router = useRouter();
+  const [lembrado, setLembrado] = useState<EditalCurto | null>(null);
 
   useEffect(() => {
     try {
       if (editalId && editalTitulo) localStorage.setItem(CHAVE, JSON.stringify({ id: editalId, titulo: editalTitulo }));
-      else if (!editalId) {
+      else if (radar) {
         const salvo = localStorage.getItem(CHAVE);
-        if (salvo) setAtual(JSON.parse(salvo) as EditalAtual);
+        if (salvo) setLembrado(JSON.parse(salvo) as EditalCurto);
       }
     } catch { /* armazenamento indisponível: segue sem lembrar */ }
-  }, [editalId, editalTitulo]);
+  }, [editalId, editalTitulo, radar]);
 
-  const id = editalId ?? atual?.id;
+  // No radar, as etapas levam ao último edital aberto; na visão de todos, ficam na visão de todos.
+  const alvo = editalId ?? (radar ? lembrado?.id : undefined);
+  const etapaAtual = etapa && !radar ? etapa : "analise";
+  const opcoes = editalId && !editais.some((e) => e.id === editalId) && editalTitulo ? [{ id: editalId, titulo: editalTitulo }, ...editais] : editais;
+
   return (
     <div className="jornada">
       <nav className="jornada-barra" aria-label="Jornada de oportunidades">
@@ -36,18 +44,24 @@ export function Jornada({ etapa, editalId, editalTitulo, radar = false }: {
         {ETAPAS.map((e, i) => {
           const ativo = !radar && etapa === e.id;
           return (
-            <Link key={e.id} href={destinoEtapa(e.id, id)} className={ativo ? "ativo" : ""} aria-current={ativo ? "step" : undefined}>
+            <Link key={e.id} href={destinoEtapa(e.id, alvo)} className={ativo ? "ativo" : ""} aria-current={ativo ? "step" : undefined}>
               <span className="jornada-numero">0{i + 2}</span><span>{e.nome}</span>
             </Link>
           );
         })}
       </nav>
-      {atual && (
-        <p className="jornada-edital">
-          <span className="rotulo">Edital em trabalho</span>{" "}
-          <Link href={destinoEtapa(etapa && !radar ? etapa : "analise", atual.id)}>{atual.titulo}</Link>
-          {" · "}<Link href="/editais" className="fraco">trocar de edital</Link>
-        </p>
+      {opcoes.length > 0 && (
+        <div className="jornada-edital">
+          <label htmlFor="edital-em-trabalho" className="rotulo" style={{ margin: 0 }}>Edital em trabalho</label>
+          <select
+            id="edital-em-trabalho"
+            value={editalId ?? (radar ? lembrado?.id ?? TODOS : TODOS)}
+            onChange={(ev) => router.push(ev.target.value === TODOS ? destinoEtapa(etapaAtual) : destinoEtapa(etapaAtual, ev.target.value))}
+          >
+            <option value={TODOS}>Todos os editais ({editais.length})</option>
+            {opcoes.map((e) => <option key={e.id} value={e.id}>{e.titulo.length > 90 ? `${e.titulo.slice(0, 88)}…` : e.titulo}</option>)}
+          </select>
+        </div>
       )}
     </div>
   );
