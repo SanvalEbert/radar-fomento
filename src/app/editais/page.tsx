@@ -17,7 +17,7 @@ async function Conteudo({ etapa }: { etapa: Etapa }) {
   if (!papel) return null;
   const { data: editais, error } = await db
     .from("editais")
-    .select("id, titulo, agencia, plataforma_submissao, prazo_submissao, status, edital_candidatos(aderencia)")
+    .select("id, titulo, agencia, plataforma_submissao, prazo_submissao, prazo_confirmado, status, edital_candidatos(aderencia), minutas(id, tipo, created_at), edital_tarefas(titulo, data, concluida)")
     .order("prazo_submissao", { ascending: true, nullsFirst: false });
   if (error) return <div className="aviso">Não foi possível carregar os editais: {error.message}</div>;
   const hoje = new Date().toISOString().slice(0, 10);
@@ -58,9 +58,21 @@ async function Conteudo({ etapa }: { etapa: Etapa }) {
                       <div className="fraco" style={{ fontSize: 12, fontWeight: 400 }}>{e.plataforma_submissao ?? "Plataforma não informada"}</div>
                     </th>
                     <td>{e.agencia ?? "—"}</td>
-                    <td className="mono" style={{ fontSize: 13, color: vencido ? "var(--texto-3)" : undefined }}>{dataBr(e.prazo_submissao)}</td>
+                    <td className="mono" style={{ fontSize: 13, color: vencido ? "var(--texto-3)" : undefined }}>{dataBr(e.prazo_confirmado ?? e.prazo_submissao)}{e.prazo_confirmado && <div className="fraco" style={{ fontSize: 10 }}>confirmado</div>}</td>
                     <td className="mono" style={{ fontSize: 16, color: maior >= 0.6 ? "var(--laranja-texto)" : undefined }}>{maior ? indice(maior) : "—"}</td>
-                    <td><span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span></td>
+                    <td>
+                      <span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span>
+                      {(() => {
+                        const roteiro = ((e.minutas ?? []) as { id: string; tipo: string; created_at: string }[]).filter((m) => m.tipo === "roteiro").sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+                        const proxima = ((e.edital_tarefas ?? []) as { titulo: string; data: string; concluida: boolean }[]).filter((t) => !t.concluida).sort((a, b) => a.data.localeCompare(b.data))[0];
+                        return (
+                          <div style={{ fontSize: 12, marginTop: 4, display: "flex", flexDirection: "column", gap: 3 }}>
+                            {roteiro && <a href={`/api/editais/${e.id}/minuta/${roteiro.id}/docx`}>Baixar minuta (Word)</a>}
+                            {proxima ? <span className="fraco">Próxima tarefa: {proxima.titulo} · {dataBr(proxima.data)}</span> : !e.prazo_confirmado && <Link href={`/editais/${e.id}#cronograma`} className="fraco">Confirmar prazo e gerar cronograma</Link>}
+                          </div>
+                        );
+                      })()}
+                    </td>
                   </tr>
                 );
               })}
