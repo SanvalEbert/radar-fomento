@@ -14,6 +14,7 @@ a:hover { color: #ffd697; }
 .app { display: flex; flex-wrap: wrap; min-height: 100vh; }
 .menu { flex: 1 1 220px; max-width: 260px; background: var(--menu); border-right: 1px solid var(--linha); padding: 24px 16px; display: flex; flex-direction: column; gap: 2px; }
 .marca { display: flex; align-items: center; gap: 12px; }
+.marca svg { flex: 0 0 auto; }
 .marca-nome { font-size: 21px; font-weight: 400; line-height: 1.05; color: var(--texto); letter-spacing: -.01em; }
 .marca-nome strong { font-weight: 600; color: #5fe3cf; }
 .marca-sub { font-family: var(--mono); font-size: 10.5px; color: var(--texto-3); margin-top: 5px; }
