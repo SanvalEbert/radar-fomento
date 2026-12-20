@@ -193,3 +193,6 @@ main p, main li { max-width: 85ch; }
   .menu .rodape button { min-height: 44px; }
   button.link { min-height: 44px; }
 }
+
+.cabecalho > div:first-child { flex: 1 1 480px; min-width: 0; }
+.jornada-barra { scrollbar-color: var(--linha-forte) transparent; }

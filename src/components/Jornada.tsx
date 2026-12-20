@@ -30,6 +30,13 @@ export function Jornada({ etapa, editalId, editalTitulo, editais = [], radar = f
     } catch { /* armazenamento indisponível: segue sem lembrar */ }
   }, [editalId, editalTitulo, radar]);
 
+  // Em telas estreitas a barra rola na horizontal: mantém a etapa atual visível.
+  useEffect(() => {
+    const barra = document.querySelector<HTMLElement>(".jornada-barra");
+    const ativo = barra?.querySelector<HTMLElement>("a.ativo");
+    if (barra && ativo && barra.scrollWidth > barra.clientWidth) barra.scrollLeft = ativo.offsetLeft - barra.offsetLeft - 12;
+  }, [etapa, radar]);
+
   // No radar, as etapas levam ao último edital aberto; na visão de todos, ficam na visão de todos.
   const alvo = editalId ?? (radar ? lembrado?.id : undefined);
   const etapaAtual = etapa && !radar ? etapa : "analise";
