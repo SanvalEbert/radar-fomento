@@ -4,6 +4,7 @@ import { NavegacaoFlutuante } from "@/components/NavegacaoFlutuante";
 import type { Etapa } from "@/lib/jornada";
 import { sessaoAtual } from "@/lib/supabase/servidor";
 import { Marca } from "@/components/Marca";
+import { MenuLateral } from "@/components/MenuLateral";
 
 type Secao = "radar" | "pesquisadores" | "importar" | "editais" | "perfil";
 
@@ -15,7 +16,7 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
   const editalAtual = editalId ? (emTrabalho ?? []).find((e) => e.id === editalId) ?? (await db.from("editais").select("id, titulo").eq("id", editalId).maybeSingle()).data : null;
   return (
     <div className="app">
-      <nav className="menu" aria-label="Principal">
+      <MenuLateral>
         <Link href="/radar" className="menu-marca" aria-label="Radar de Fomento: início"><Marca tamanho={38} subtitulo="editais e propostas" /></Link>
         <div className="menu-grupo">Gestão da base</div>
         <Link href="/pesquisadores" className={ativa === "pesquisadores" ? "ativo" : ""} aria-current={ativa === "pesquisadores" ? "page" : undefined}>Pesquisadores e competências</Link>
@@ -29,7 +30,7 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
           {admin ? "administrador" : "conta individual"}
           <form action="/sair" method="post"><button type="submit">Sair</button></form>
         </div>
-      </nav>
+      </MenuLateral>
       <main>
         {!user ? null : (
           <>

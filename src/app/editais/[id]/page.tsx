@@ -112,7 +112,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
         </div>
         {produtos ? (
           <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12, alignItems: "start" }}>
               {produtos.produtos.map((p, i) => (
                 <article key={i} style={{ border: "1px solid var(--linha)", borderTop: `2px solid ${p.exigencia === "obrigatorio" ? "var(--laranja)" : p.exigencia === "esperado" ? "var(--azul-claro)" : "var(--linha-forte)"}`, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8, background: "var(--cartao-2)" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -127,7 +127,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
                   <div style={{ fontSize: 13, borderTop: "1px solid var(--linha)", paddingTop: 8 }}>
                     <span className="rotulo">Quem da base contribui</span>
                     <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {(contribuintes[i] ?? []).map((c) => <Link key={c.pesquisador_id} href={`/pesquisadores/${c.pesquisador_id}`} className="tag" style={{ textDecoration: "none" }}>{c.nome}</Link>)}
+                      {(contribuintes[i] ?? []).map((c) => <Link key={c.pesquisador_id} href={`/pesquisadores/${c.pesquisador_id}`} className="tag" title={c.nome} style={{ textDecoration: "none" }}>{nomeCurto(c.nome)}</Link>)}
                       {!(contribuintes[i] ?? []).length && <span className="fraco">{p.areas.length ? "Ninguém na base com nota 2 ou 3 nas áreas do produto; competência a buscar fora da base." : "Produto sem área da taxonomia associada."}</span>}
                     </div>
                   </div>
@@ -352,7 +352,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
         {tarefas?.length ? (
           <>
             <div className="rolagem">
-              <table style={{ minWidth: 720 }}>
+              <table className="tabela-tarefas">
                 <thead><tr><th scope="col" style={{ width: 50 }}>FEITA</th><th scope="col" style={{ width: 160 }}>DATA</th><th scope="col">TAREFA</th><th scope="col" style={{ width: 220 }}>RESPONSÁVEL</th></tr></thead>
                 <tbody>{(tarefas as TarefaTela[]).map((t) => <LinhaTarefa key={t.id} editalId={id} tarefa={t} hoje={hoje} />)}</tbody>
               </table>
@@ -365,4 +365,10 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
       )}
     </>
   );
+}
+
+/** Primeiro e último nome, para as etiquetas dos cartões de produto caberem lado a lado. */
+function nomeCurto(nome: string): string {
+  const partes = nome.trim().split(/\s+/);
+  return partes.length > 2 ? `${partes[0]} ${partes[partes.length - 1]}` : nome;
 }

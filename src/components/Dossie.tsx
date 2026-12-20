@@ -138,20 +138,20 @@ export function LinhaTarefa({ editalId, tarefa, hoje }: { editalId: string; tare
   const atrasada = !t.concluida && t.data < hoje;
   return (
     <tr style={{ opacity: t.concluida ? 0.55 : 1 }}>
-      <td><input type="checkbox" aria-label={`Marcar "${t.titulo}" como feita`} checked={t.concluida} onChange={(e) => salvar({ concluida: e.target.checked })} style={{ minHeight: 20, width: 20 }} /></td>
-      <td>
+      <td className="tarefa-feita"><input type="checkbox" className="caixa-marcar" aria-label={`Marcar "${t.titulo}" como feita`} checked={t.concluida} onChange={(e) => salvar({ concluida: e.target.checked })} /></td>
+      <td className="tarefa-data">
         <input type="date" aria-label={`Data de "${t.titulo}"`} defaultValue={t.data} onBlur={(e) => e.target.value && e.target.value !== t.data && salvar({ data: e.target.value })}
-          style={{ minHeight: 36, fontSize: 13, color: atrasada ? "var(--laranja-texto)" : undefined }} />
+          className="campo-tarefa" style={{ color: atrasada ? "var(--laranja-texto)" : undefined }} />
       </td>
-      <th scope="row" style={{ fontWeight: 500 }}>
+      <th scope="row" className="tarefa-nome" style={{ fontWeight: 500 }}>
         {t.titulo}
         {t.descricao && <div className="fraco" style={{ fontSize: 12, fontWeight: 400 }}>{t.descricao}</div>}
         {atrasada && <div style={{ fontSize: 12, color: "var(--laranja-texto)" }}>atrasada</div>}
       </th>
-      <td>
+      <td className="tarefa-resp">
         <input aria-label={`Responsável por "${t.titulo}"`} defaultValue={t.responsavel ?? ""} placeholder="a definir" maxLength={120}
           onBlur={(e) => e.target.value.trim() !== (t.responsavel ?? "") && salvar({ responsavel: e.target.value.trim() || null })}
-          style={{ minHeight: 36, fontSize: 13, width: "100%" }} />
+          className="campo-tarefa" style={{ width: "100%" }} />
         {erro && <span className="fraco" style={{ fontSize: 11 }}>não salvou</span>}
       </td>
     </tr>

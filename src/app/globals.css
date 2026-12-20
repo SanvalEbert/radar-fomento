@@ -125,3 +125,71 @@ details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }
 .pagina-publica h1 { margin: 6px 0 4px; }
 .pagina-publica h2 { font-size: 18px; margin-top: 28px; }
 .pagina-publica li { margin-bottom: 6px; }
+
+/* ---------- Responsividade: computador, notebook e tablet ---------- */
+
+/* Computador: conteúdo com largura máxima e texto corrido com no máximo ~85 caracteres por linha. */
+main > * { width: 100%; max-width: 1280px; margin-inline: auto; }
+main > .navegacao-flutuante { width: auto; max-width: none; margin: 0; }
+main p, main li { max-width: 85ch; }
+.rolagem p, table p { max-width: none; }
+
+/* Cabeçalho do edital mais baixo: título menor e espaçamentos curtos. */
+.cabecalho { padding-bottom: 12px; }
+.cabecalho h1 { font-size: clamp(22px, 2.1vw, 30px); line-height: 1.15; }
+.jornada-barra a { min-height: 44px; padding: 8px 12px; }
+.jornada-edital { margin-top: 8px; }
+
+/* Barra superior compacta (somente abaixo de 850 px). */
+.barra-movel { display: none; }
+.menu-fundo { display: none; }
+
+@media (min-width: 850px) {
+  /* A barra de etapas acompanha a rolagem. */
+  .jornada { position: sticky; top: 0; z-index: 20; background: var(--fundo, #0b1e4b); padding: 10px 0 8px; margin-top: -10px; }
+}
+
+@media (max-width: 849px) {
+  .app { flex-direction: column; flex-wrap: nowrap; }
+  .barra-movel { display: flex; position: sticky; top: 0; z-index: 40; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; background: var(--menu); border-bottom: 1px solid var(--linha); }
+  .barra-movel-marca { text-decoration: none; display: flex; align-items: center; min-height: 44px; }
+  .barra-movel-botao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font: inherit; font-size: 14px; color: var(--texto); background: var(--cartao); border: 1px solid var(--linha-forte); cursor: pointer; }
+  .barra-movel-botao svg { width: 20px; height: 20px; }
+  .menu { display: none; }
+  .menu.aberto { display: flex; position: fixed; top: 61px; left: 0; bottom: 0; z-index: 45; width: min(320px, 86vw); max-width: none; overflow-y: auto; box-shadow: 4px 0 18px #0006; }
+  .menu.aberto .menu-marca { display: none; }
+  .menu a { min-height: 44px; display: flex; align-items: center; }
+  .menu-fundo { display: block; position: fixed; inset: 61px 0 0 0; z-index: 44; background: #0008; }
+  main { padding-bottom: 32px; }
+
+  /* Etapas da jornada numa linha só, com rolagem lateral. */
+  .jornada-barra { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+  .jornada-barra a { flex: 0 0 auto; white-space: nowrap; }
+
+  /* Os gestos de toque substituem os botões flutuantes de subir e descer. */
+  .navegacao-flutuante { display: none; }
+
+  /* Plano interno: cada tarefa vira um cartão. */
+  .tabela-tarefas, .tabela-tarefas tbody { display: block; min-width: 0 !important; }
+  .tabela-tarefas thead { display: none; }
+  .tabela-tarefas tr { display: grid; grid-template-columns: 44px 1fr 1fr; grid-template-areas: "feita nome nome" "feita data resp"; gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid var(--linha); }
+  .tabela-tarefas td, .tabela-tarefas th { border: 0; padding: 0; }
+  .tarefa-feita { grid-area: feita; }
+  .tarefa-nome { grid-area: nome; }
+  .tarefa-data { grid-area: data; }
+  .tarefa-resp { grid-area: resp; }
+  .tabela-tarefas .campo-tarefa { width: 100%; }
+}
+
+/* Campos da tabela de tarefas. */
+.campo-tarefa { min-height: 40px; font-size: 13px; }
+.caixa-marcar { width: 24px; height: 24px; min-height: 24px; padding: 0; accent-color: var(--laranja); cursor: pointer; }
+
+/* Telas de toque: alvos com pelo menos 44 px. */
+@media (pointer: coarse) {
+  a.tag, .tag a { min-height: 44px; }
+  .campo-tarefa { min-height: 44px; font-size: 15px; }
+  .caixa-marcar { width: 28px; height: 28px; }
+  .menu .rodape button { min-height: 44px; }
+  button.link { min-height: 44px; }
+}
