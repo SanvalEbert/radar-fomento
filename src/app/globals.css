@@ -196,3 +196,53 @@ main p, main li { max-width: 85ch; }
 
 .cabecalho > div:first-child { flex: 1 1 480px; min-width: 0; }
 .jornada-barra { scrollbar-color: var(--linha-forte) transparent; }
+
+/* ---------- Manual do usuário (/ajuda) ---------- */
+.jornada-ajuda { order: 2; margin-left: auto; font-size: 13px; color: var(--laranja-texto); min-height: 40px; display: inline-flex; align-items: center; padding: 0 4px; }
+.ajuda-pagina { max-width: 1280px; margin: 0 auto; padding: 0 24px 48px; }
+.ajuda-topo { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--linha); }
+.ajuda-titulo { padding: 28px 0 8px; }
+.ajuda { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 16px; }
+.ajuda-indice { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.ajuda-indice input { width: 100%; }
+.ajuda-indice ol { list-style: none; margin: 12px 0; padding: 0; }
+.ajuda-indice li a { display: flex; gap: 8px; align-items: baseline; padding: 8px 10px; min-height: 40px; color: var(--texto-2); text-decoration: none; border-left: 2px solid transparent; }
+.ajuda-indice li a:hover { background: var(--cartao); color: var(--texto); border-left-color: var(--laranja); }
+.ajuda-conteudo { min-width: 0; line-height: 1.65; }
+.ajuda-secao { scroll-margin-top: 16px; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--linha); }
+.ajuda-secao h2 { font-size: 26px; margin-bottom: 12px; }
+.ajuda-secao h3 { font-size: 18px; margin: 26px 0 8px; }
+.ajuda-secao p, .ajuda-secao li { max-width: 80ch; }
+.ajuda-secao table { margin: 14px 0; font-size: 14px; display: block; overflow-x: auto; }
+.ajuda-secao figure { margin: 20px 0; }
+.ajuda-secao figure img { max-width: 100%; height: auto; border: 1px solid var(--linha-forte); display: block; }
+.ajuda-secao figcaption { font-size: 13px; color: var(--texto-3); margin-top: 8px; max-width: 80ch; }
+.ajuda-secao code { font-family: var(--mono); font-size: 13px; background: var(--cartao); padding: 1px 5px; }
+.ajuda-jornada { margin: 18px 0; display: flex; flex-direction: column; gap: 8px; }
+.ajuda-etapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ajuda-etapas > div { background: var(--cartao); border: 1px solid var(--linha-forte); border-top: 2px solid var(--laranja); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.ajuda-etapas b { font: 11px var(--mono); color: var(--laranja-texto); }
+.ajuda-etapas span { font-size: 13px; color: var(--texto-2); line-height: 1.4; }
+.ajuda-base { border: 1px dashed var(--azul-claro); color: var(--azul-claro); padding: 10px 12px; font-size: 13px; }
+.ajuda-plano { list-style: none; margin: 18px 0; padding: 0; display: grid; gap: 6px; }
+.ajuda-plano li { display: grid; grid-template-columns: 48px minmax(120px, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: center; font-size: 14px; max-width: none; }
+.ajuda-d { font: 12px var(--mono); color: var(--laranja-texto); }
+.ajuda-trilho { position: relative; height: 2px; background: var(--linha-forte); }
+.ajuda-trilho i { position: absolute; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--laranja); transform: translateX(-50%); }
+.ajuda-rodape { font-size: 13px; padding-top: 24px; }
+@media (max-width: 849px) {
+  .ajuda { grid-template-columns: 1fr; gap: 16px; }
+  .ajuda-indice { position: static; max-height: none; }
+  .ajuda-indice ol { columns: 2; }
+  .ajuda-plano li { grid-template-columns: 44px 1fr; }
+  .ajuda-trilho { display: none; }
+}
+@media print {
+  .ajuda-topo, .ajuda-indice, .ajuda-rodape, .navegacao-flutuante { display: none !important; }
+  .ajuda { display: block; }
+  html, body { background: #fff; color: #111; }
+  .ajuda-pagina, .ajuda-secao, .ajuda-secao * { color: #111 !important; }
+  .ajuda-secao { break-inside: auto; }
+  .ajuda-secao figure { break-inside: avoid; }
+  .ajuda-etapas > div, .ajuda-secao code { background: #f2f2f2; }
+}

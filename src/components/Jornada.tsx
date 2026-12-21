@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ETAPAS, destinoEtapa, type Etapa } from "@/lib/jornada";
 
+const AJUDA: Record<string, string> = { radar: "secao-4", analise: "secao-5", match: "secao-6", minuta: "secao-7", cronograma: "secao-8" };
+
 const CHAVE = "radar-fomento:edital-atual";
 interface EditalCurto { id: string; titulo: string }
 const TODOS = "__todos__";
@@ -57,8 +59,10 @@ export function Jornada({ etapa, editalId, editalTitulo, editais = [], radar = f
           );
         })}
       </nav>
+      <div className="jornada-edital">
+        <a className="jornada-ajuda" href={`/ajuda#${AJUDA[radar ? "radar" : etapa ?? "analise"]}`} target="_blank" rel="noreferrer">? Como usar esta etapa</a>
       {opcoes.length > 0 && (
-        <div className="jornada-edital">
+        <>
           <label htmlFor="edital-em-trabalho" className="rotulo" style={{ margin: 0 }}>Edital em trabalho</label>
           <select
             id="edital-em-trabalho"
@@ -68,8 +72,9 @@ export function Jornada({ etapa, editalId, editalTitulo, editais = [], radar = f
             <option value={TODOS}>Todos os editais ({editais.length})</option>
             {opcoes.map((e) => <option key={e.id} value={e.id}>{e.titulo.length > 90 ? `${e.titulo.slice(0, 88)}…` : e.titulo}</option>)}
           </select>
-        </div>
+        </>
       )}
+      </div>
     </div>
   );
 }

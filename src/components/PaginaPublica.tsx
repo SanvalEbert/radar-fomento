@@ -12,7 +12,7 @@ export function PaginaPublica({ titulo, atualizada, children }: { titulo: string
       </header>
       <article>{children}</article>
       <footer className="fraco" style={{ fontSize: 13, marginTop: 32 }}>
-        <Link href="/privacidade">Política de privacidade</Link> · <Link href="/termos">Termos de uso</Link> · <Link href="/entrar">Entrar</Link>
+        <Link href="/privacidade">Política de privacidade</Link> · <Link href="/termos">Termos de uso</Link> · <Link href="/ajuda">Manual do usuário</Link> · <Link href="/entrar">Entrar</Link>
       </footer>
     </div>
   );
