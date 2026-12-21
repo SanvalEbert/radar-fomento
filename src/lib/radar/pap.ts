@@ -6,7 +6,7 @@ import type { Buscar } from "./pagina";
  * documentação pública). Usamos só os dados dos editais, que são públicos; o link gravado é o do edital
  * na agência, e a origem fica registrada no resumo.
  */
-export const API_PAP = "https://pap.mcti.gov.br/api/editais?limit=500";
+export const API_PAP = "https://pap.mcti.gov.br/api/editais?limit=200";
 
 export interface ItemPap {
   chave?: string; fonte?: string; agencia_nome?: string; esfera?: string | null; uf_restricao?: string | null;
