@@ -61,7 +61,7 @@ export function interpretarPap(itens: ItemPap[], hoje: string): ChamadaPap[] {
 }
 
 export async function buscarPap(hoje: string, buscar: Buscar = fetch): Promise<ChamadaPap[]> {
-  const r = await buscar(API_PAP, { headers: { accept: "application/json", "user-agent": "RadarDeFomento/1.0 (+https://radar-fomento.vercel.app/ajuda)" }, signal: AbortSignal.timeout(30_000) });
+  const r = await buscar(API_PAP, { headers: { accept: "application/json", "user-agent": "RadarDeFomento/1.0 (+https://radar-fomento.vercel.app/manual)" }, signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`O PAP/MCTI respondeu ${r.status}.`);
   const json = (await r.json()) as unknown;
   const itens = Array.isArray(json) ? json : ((json as { editais?: ItemPap[] }).editais ?? []);

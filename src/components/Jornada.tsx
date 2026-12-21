@@ -60,7 +60,7 @@ export function Jornada({ etapa, editalId, editalTitulo, editais = [], radar = f
         })}
       </nav>
       <div className="jornada-edital">
-        <a className="jornada-ajuda" href={`/ajuda#${AJUDA[radar ? "radar" : etapa ?? "analise"]}`} target="_blank" rel="noreferrer">? Como usar esta etapa</a>
+        <a className="jornada-ajuda" href={`/manual#${AJUDA[radar ? "radar" : etapa ?? "analise"]}`} target="_blank" rel="noreferrer">Manual: como usar esta etapa</a>
       {opcoes.length > 0 && (
         <>
           <label htmlFor="edital-em-trabalho" className="rotulo" style={{ margin: 0 }}>Edital em trabalho</label>

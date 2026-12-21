@@ -23,8 +23,8 @@ export async function Estrutura({ ativa, children, etapa, editalId, minuta }: { 
         <Link href="/importar" className={ativa === "importar" ? "ativo" : ""} aria-current={ativa === "importar" ? "page" : undefined}>Importar Lattes e documentos</Link>
         <Link href="/perfil" className={ativa === "perfil" ? "ativo" : ""} aria-current={ativa === "perfil" ? "page" : undefined}>Meu perfil e radar</Link>
         <Link href="/radar#fontes">Fontes de fomento</Link>
-        <div className="menu-grupo">Ajuda</div>
-        <Link href="/ajuda">Manual do usuário</Link>
+        <div className="menu-grupo">Manual do usuário</div>
+        <Link href="/manual">Como usar o radar</Link>
         <div className="rodape">
           {perfil?.nome ?? user?.email}
           {perfil?.nome && <><br />{user?.email}</>}

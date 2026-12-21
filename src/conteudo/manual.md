@@ -46,7 +46,7 @@ Cada usuário dispõe de conta e espaço de trabalho próprios. A configuração
    - **Criar conta**, na aba ao lado de **Entrar**: cadastro de nome, e-mail e senha. O sistema envia um e-mail de confirmação, cujo link ativa a conta.
 3. No primeiro acesso, o sistema abre **Meu perfil e radar** com uma mensagem de boas-vindas.
 
-<figure><img src="/ajuda/figura-01.jpg" alt="Tela de entrada do Radar de Fomento" loading="lazy"><figcaption>Figura 1 – Tela de entrada, com acesso pelo Google ou por e-mail e senha.</figcaption></figure>
+<figure><img src="/manual/figura-01.jpg" alt="Tela de entrada do Radar de Fomento" loading="lazy"><figcaption>Figura 1 – Tela de entrada, com acesso pelo Google ou por e-mail e senha.</figcaption></figure>
 
 Recuperação de senha: na tela de entrada, o link **Esqueci minha senha** envia ao e-mail informado um link para a definição de nova senha.
 
@@ -60,7 +60,7 @@ No menu lateral, abrir **Meu perfil e radar**.
 | Instituição | Referência para as pendências de vínculo dos editais |
 | Fontes de fomento | Agências exibidas no radar; as fontes desmarcadas deixam de aparecer na lista e nos avisos da conta |
 
-<figure><img src="/ajuda/figura-02.jpg" alt="Seleção das fontes do radar no perfil" loading="lazy"><figcaption>Figura 2 – Fontes do radar em Meu perfil e radar. As fontes desmarcadas deixam de aparecer na lista e nos avisos da conta.</figcaption></figure>
+<figure><img src="/manual/figura-02.jpg" alt="Seleção das fontes do radar no perfil" loading="lazy"><figcaption>Figura 2 – Fontes do radar em Meu perfil e radar. As fontes desmarcadas deixam de aparecer na lista e nos avisos da conta.</figcaption></figure>
 
 As alterações são gravadas pelo botão **Salvar perfil e radar** e podem ser refeitas a qualquer momento.
 
@@ -108,7 +108,7 @@ Cada arquivo pode ter até 20 MB.
 4. Acionar **Importar**.
 5. Conferir o resultado de cada arquivo: **PROCESSADO**, **DUPLICADO** (o mesmo arquivo já foi enviado) ou **ERRO**, com a explicação.
 
-<figure><img src="/ajuda/figura-03.jpg" alt="Tela de importação de Lattes e documentos" loading="lazy"><figcaption>Figura 3 – Importação de Lattes e documentos: área de envio, escolha do pesquisador e histórico.</figcaption></figure>
+<figure><img src="/manual/figura-03.jpg" alt="Tela de importação de Lattes e documentos" loading="lazy"><figcaption>Figura 3 – Importação de Lattes e documentos: área de envio, escolha do pesquisador e histórico.</figcaption></figure>
 
 O histórico de importações fica na mesma tela, com data, arquivo, pesquisador e situação.
 
@@ -141,7 +141,7 @@ A base é privada da conta que a importou. O dono pode autorizar outras contas a
 3. Digitar o e-mail da conta autorizada e acionar **Compartilhar**.
 4. Para retirar o acesso, acionar **Remover acesso** ao lado do e-mail.
 
-<figure><img src="/ajuda/figura-04.jpg" alt="Compartilhamento da base de pesquisadores" loading="lazy"><figcaption>Figura 4 – Compartilhamento da base. A lista inferior indica as bases de outras contas liberadas para consulta.</figcaption></figure>
+<figure><img src="/manual/figura-04.jpg" alt="Compartilhamento da base de pesquisadores" loading="lazy"><figcaption>Figura 4 – Compartilhamento da base. A lista inferior indica as bases de outras contas liberadas para consulta.</figcaption></figure>
 
 | A conta autorizada pode | A conta autorizada não pode |
 | --- | --- |
@@ -182,7 +182,7 @@ Os quatro indicadores do topo resumem a consulta:
 
 As chamadas são agrupadas por agência, com até 15 por grupo; o link **Ver todas** expande o grupo.
 
-<figure><img src="/ajuda/figura-05.jpg" alt="Tela do radar diário" loading="lazy"><figcaption>Figura 5 – Radar diário: botão Iniciar radar, modos de consulta, indicadores, filtros e chamadas agrupadas por agência.</figcaption></figure>
+<figure><img src="/manual/figura-05.jpg" alt="Tela do radar diário" loading="lazy"><figcaption>Figura 5 – Radar diário: botão Iniciar radar, modos de consulta, indicadores, filtros e chamadas agrupadas por agência.</figcaption></figure>
 
 ### Triagem
 
@@ -233,7 +233,7 @@ O cabeçalho identifica agência, número, plataforma de submissão, prazo e dia
 | **Requisitos** | Condições de elegibilidade, classificadas como OBRIGATÓRIO ou DESEJÁVEL |
 | **Anexos do edital** | Formulários, modelos de proposta, termos e planilhas guardados para uso na minuta |
 
-<figure><img src="/ajuda/figura-06.jpg" alt="Análise do edital CT-HIDRO 27/2026" loading="lazy"><figcaption>Figura 6 – Etapa 02 do edital CT-HIDRO 27/2026: seletor de edital em trabalho, resumo e requisitos.</figcaption></figure>
+<figure><img src="/manual/figura-06.jpg" alt="Análise do edital CT-HIDRO 27/2026" loading="lazy"><figcaption>Figura 6 – Etapa 02 do edital CT-HIDRO 27/2026: seletor de edital em trabalho, resumo e requisitos.</figcaption></figure>
 
 O rodapé do resumo registra o modelo que realizou a leitura e a data. Os dados extraídos devem ser conferidos com o texto oficial antes de qualquer decisão.
 
@@ -296,7 +296,7 @@ Para cada uma das doze categorias de participante, a tabela informa a situação
 
 As categorias são: pesquisadores doutores; pesquisadores mestres; pós-doutorandos; estudantes de doutorado, de mestrado e de graduação; técnicos e apoio; pesquisadores de outras instituições; pesquisadores do exterior; empresas; órgãos públicos; sociedade civil e comunidades.
 
-<figure><img src="/ajuda/figura-07.jpg" alt="Regras de composição da equipe" loading="lazy"><figcaption>Figura 7 – Regras de composição da equipe lidas do CT-HIDRO 27/2026, com a situação de cada categoria e o item do edital.</figcaption></figure>
+<figure><img src="/manual/figura-07.jpg" alt="Regras de composição da equipe" loading="lazy"><figcaption>Figura 7 – Regras de composição da equipe lidas do CT-HIDRO 27/2026, com a situação de cada categoria e o item do edital.</figcaption></figure>
 
 ### Aderência
 
@@ -331,7 +331,7 @@ O tamanho do time segue o máximo do edital; na ausência dele, adota-se seis pe
 
 Abaixo do time, o sistema lista as áreas cobertas e emite alertas: ausência de doutor para coordenar, áreas sem cobertura, número de membros inferior ao mínimo do edital, estudantes vedados ou ausentes na base.
 
-<figure><img src="/ajuda/figura-08.jpg" alt="Time sugerido e lista de candidatos" loading="lazy"><figcaption>Figura 8 – Time sugerido e início da lista de candidatos. Os nomes foram substituídos por rótulos para preservar os dados pessoais.</figcaption></figure>
+<figure><img src="/manual/figura-08.jpg" alt="Time sugerido e lista de candidatos" loading="lazy"><figcaption>Figura 8 – Time sugerido e início da lista de candidatos. Os nomes foram substituídos por rótulos para preservar os dados pessoais.</figcaption></figure>
 
 ### Lista completa e avaliação
 
@@ -359,7 +359,7 @@ A minuta-roteiro é um documento Word que orienta a redação da proposta. O sis
 
 Cada geração cria uma nova versão; as anteriores permanecem em **Roteiros gerados**.
 
-<figure><img src="/ajuda/figura-09.jpg" alt="Página da minuta-roteiro" loading="lazy"><figcaption>Figura 9 – Página da minuta-roteiro, com o botão de download em Word, a síntese do edital, os requisitos eliminatórios e os alertas.</figcaption></figure>
+<figure><img src="/manual/figura-09.jpg" alt="Página da minuta-roteiro" loading="lazy"><figcaption>Figura 9 – Página da minuta-roteiro, com o botão de download em Word, a síntese do edital, os requisitos eliminatórios e os alertas.</figcaption></figure>
 
 ### Fontes de informação do roteiro
 
@@ -386,7 +386,7 @@ O modelo de linguagem recebe a instrução de não inventar números, parceiros,
 
 Os marcadores entre colchetes indicam informação que só o grupo pode fornecer, como o nome do município parceiro ou o número de eventos registrados.
 
-<figure><img src="/ajuda/figura-10.jpg" alt="Seção do roteiro" loading="lazy"><figcaption>Figura 10 – Uma seção do roteiro: o que se pede, como será avaliada, perguntas para o grupo e texto inicial com marcadores.</figcaption></figure>
+<figure><img src="/manual/figura-10.jpg" alt="Seção do roteiro" loading="lazy"><figcaption>Figura 10 – Uma seção do roteiro: o que se pede, como será avaliada, perguntas para o grupo e texto inicial com marcadores.</figcaption></figure>
 
 ### Onde baixar
 
@@ -427,7 +427,7 @@ Em cada tarefa, a tabela permite marcar a conclusão, alterar a data e registrar
 
 Ao reconfirmar o prazo, o sistema refaz apenas as tarefas abertas; as concluídas e os responsáveis já registrados são mantidos.
 
-<figure><img src="/ajuda/figura-11.jpg" alt="Cronograma e plano interno" loading="lazy"><figcaption>Figura 11 – Etapa 05: cronograma do edital, próximos alertas, prazo confirmado e plano interno com datas e responsáveis.</figcaption></figure>
+<figure><img src="/manual/figura-11.jpg" alt="Cronograma e plano interno" loading="lazy"><figcaption>Figura 11 – Etapa 05: cronograma do edital, próximos alertas, prazo confirmado e plano interno com datas e responsáveis.</figcaption></figure>
 
 ### Agenda (.ics)
 
