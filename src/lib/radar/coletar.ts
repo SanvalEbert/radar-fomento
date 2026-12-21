@@ -6,9 +6,10 @@ import { extrairChamadas } from "./extrair";
 import { triar, type AreaComCobertura } from "./triagem";
 import { buscarTopicosFT, type ParametrosFT } from "./funding-tenders";
 import { buscarFinep } from "./finep";
+import { buscarPap, chaveTitulo } from "./pap";
 import { montarListagem, type ParametrosSitemap } from "./sitemap";
 
-export interface Fonte { id: number; nome: string; agencia: string; url: string; tipo?: "pagina" | "ft_api" | "finep_api" | "sitemap"; parametros?: ParametrosFT & Partial<ParametrosSitemap> & { somente_abertas?: boolean } }
+export interface Fonte { id: number; nome: string; agencia: string; url: string; tipo?: "pagina" | "ft_api" | "finep_api" | "sitemap" | "pap_api"; parametros?: ParametrosFT & Partial<ParametrosSitemap> & { somente_abertas?: boolean } }
 
 export interface ResultadoFonte { fonte: string; status: "ok" | "erro"; novas: number; atualizadas: number; mensagem: string; ignoradas?: { titulo: string; motivo: string }[] }
 
@@ -34,7 +35,7 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
   const base = { fonte: fonte.nome, novas: 0, atualizadas: 0 };
   let resultado: ResultadoFonte;
   try {
-    let chamadas: { titulo: string; url: string; prazo: string | null; publicado_em: string | null; resumo: string | null }[];
+    let chamadas: { titulo: string; url: string; prazo: string | null; publicado_em: string | null; resumo: string | null; agencia?: string }[];
     let descartadas = 0;
     let ignoradas: { titulo: string; motivo: string }[] = [];
     const alvo = { ...fonte, somenteAbertas: Boolean(fonte.parametros?.somente_abertas) };
@@ -42,6 +43,16 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
       chamadas = await buscarTopicosFT(fonte.parametros ?? {}, hoje, deps.buscar);
     } else if (fonte.tipo === "finep_api") {
       chamadas = await buscarFinep(hoje, deps.buscar);
+    } else if (fonte.tipo === "pap_api") {
+      chamadas = await buscarPap(hoje, deps.buscar);
+      // Fonte complementar: não regrava chamadas que outra fonte já trouxe (mesmo link ou mesmo título).
+      const { data: outras, error: eOutras } = await db.from("oportunidades").select("url, titulo").neq("fonte_id", fonte.id);
+      if (eOutras) throw new Error(`Leitura das chamadas das outras fontes: ${eOutras.message}`);
+      const links = new Set((outras ?? []).map((o) => (o.url as string).replace(/\/+$/, "").toLowerCase()));
+      const titulos = new Set((outras ?? []).map((o) => chaveTitulo(o.titulo as string)));
+      const antes = chamadas.length;
+      chamadas = chamadas.filter((c) => !links.has(c.url.replace(/\/+$/, "").toLowerCase()) && !titulos.has(chaveTitulo(c.titulo)) && !titulos.has(chaveTitulo(c.titulo.replace(/^[^·]+ · /, ""))));
+      ignoradas = antes > chamadas.length ? [{ titulo: `${antes - chamadas.length} chamadas`, motivo: "já trazidas por outra fonte do radar" }] : [];
     } else if (fonte.tipo === "sitemap") {
       const p = fonte.parametros as ParametrosSitemap;
       if (!p?.sitemap || !p?.prefixo) throw new Error("Fonte do tipo sitemap sem os parâmetros sitemap e prefixo.");
@@ -64,7 +75,7 @@ export async function coletarFonte(db: SupabaseClient, fonte: Fonte, areas: Area
     chamadas = chamadas.filter((c, i) => chamadas.findIndex((x) => x.url === c.url) === i);
     const linhas = chamadas.map((c) => {
       const t = triar(`${c.titulo} ${c.resumo ?? ""}`, areas);
-      return { fonte_id: fonte.id, titulo: c.titulo, url: c.url, agencia: fonte.agencia, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo, areas_triagem: t.areas, ultima_coleta: agora };
+      return { fonte_id: fonte.id, titulo: c.titulo, url: c.url, agencia: c.agencia ?? fonte.agencia, prazo: c.prazo, publicado_em: c.publicado_em, resumo: c.resumo, areas_triagem: t.areas, ultima_coleta: agora };
     });
     if (linhas.length) {
       const { error } = await db.from("oportunidades").upsert(linhas, { onConflict: "url" });
