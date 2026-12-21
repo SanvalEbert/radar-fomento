@@ -516,19 +516,6 @@ Com o prazo confirmado em 01/02/2027, o plano interno vai de 02/01/2027 (confirm
 | Geração da minuta interrompida | Edital com muitos anexos extensos excede o tempo de processamento | Gerar novamente; persistindo, enviar apenas os anexos de modelo de proposta |
 | Fonte com erro no radar | Site da agência fora do ar ou alterado | Aguardar a próxima varredura; o erro fica registrado em **Fontes de fomento** |
 
-### Limitações conhecidas
-
-| Limitação | Consequência para o uso |
-| --- | --- |
-| Leitura de editais, anexos e regras de equipe por modelo de linguagem | Campos extraídos podem conter omissões ou erros; a conferência com o texto oficial é obrigatória antes da submissão |
-| Prazo do radar registrado apenas quando a data consta na página da agência | Parte das chamadas aparece com prazo não informado até a leitura do edital |
-| Anexos de portais com autenticação (ex.: FINEP) | O sistema não os baixa; o envio manual é necessário |
-| Titulação inferida de texto livre da base | Nomes podem ser classificados como “A confirmar” ou com nível incorreto |
-| Tempo máximo de processamento de 5 minutos por operação | Minutas de editais com muitos anexos extensos podem não ser concluídas |
-| Ausência de arquivo-modelo da planilha da base para download | A planilha deve seguir o modelo já usado pela conta dona da base |
-| Avisos enviados por conta Gmail, com limite diário de envio do provedor | Volume elevado de contas pode exigir serviço de e-mail dedicado |
-| Edição colaborativa de editais, minutas e cronogramas entre contas | Não disponível nesta versão; apenas a base de pesquisadores é compartilhável |
-
 ### Privacidade
 
 Os dados são tratados conforme a [Política de privacidade](https://radar-fomento.vercel.app/privacidade) e os [Termos de uso](https://radar-fomento.vercel.app/termos). Contato: sanvalebert@gmail.com.
