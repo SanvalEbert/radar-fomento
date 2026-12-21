@@ -37,10 +37,12 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   if (filtros.agencia) consulta = consulta.eq("agencia", filtros.agencia);
   if (areaId !== null) consulta = consulta.contains("areas_triagem", filtroAreaRadar(areaId));
   if (filtroConsulta.consultar && filtroConsulta.intervalo) consulta = consulta.gte("ultima_coleta", filtroConsulta.intervalo.iniciada_em).lte("ultima_coleta", filtroConsulta.intervalo.terminada_em);
-  const [{ data: ops, error }, { data: fontes }, { data: areas, error: erroAreas }] = await Promise.all([
+  const [{ data: ops, error }, { data: fontes }, { data: areas, error: erroAreas }, { data: comChamadas }] = await Promise.all([
     !filtroConsulta.consultar ? Promise.resolve({ data: [], error: null }) : consulta.order("triagem", { ascending: false }).order("prazo", { ascending: true, nullsFirst: false }).limit(5000),
     db.from("fontes").select("id, nome, agencia, url, ativa, ultima_coleta, ultimo_status, ultima_mensagem, itens_ultima_coleta, observacao, ultimas_ignoradas").order("ativa", { ascending: false }).order("id"),
     db.from("areas_competencia").select("id, nome").order("nome"),
+    // Agências com chamadas na conta: inclui as que chegam por fontes que reúnem várias agências (PAP/MCTI).
+    db.from("minhas_oportunidades").select("agencia").neq("status", "descartada").limit(5000),
   ]);
   if (error) return <div className="aviso">Não foi possível carregar o radar: {error.message}</div>;
   const nomeArea = new Map((areas ?? []).map((a) => [a.id as number, a.nome as string]));
@@ -48,11 +50,12 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
   const novasHoje = lista.filter((o) => (o.primeira_coleta as string).slice(0, 10) >= hoje && o.status === "nova").length;
   const aderentes = lista.filter((o) => Number(o.triagem) >= 0.5 && o.status !== "descartada").length;
   const urgentes = lista.filter((o) => o.prazo && dias(hoje, o.prazo) <= 15 && dias(hoje, o.prazo) >= 0).length;
-  const agencias = [...new Set((fontes ?? []).filter((f) => f.ativa).map((f) => f.agencia as string))];
   const ordemFontes = new Map((fontes ?? []).map((f, i) => [f.agencia as string, i]));
+  const agencias = ordenarAgencias([...(fontes ?? []).filter((f) => f.ativa).map((f) => f.agencia as string), ...(comChamadas ?? []).map((o) => o.agencia as string)], ordemFontes);
   const porAgencia = new Map<string, typeof lista>();
   for (const o of lista) porAgencia.set(o.agencia as string, [...(porAgencia.get(o.agencia as string) ?? []), o]);
-  const grupos = [...porAgencia.entries()].sort((a, b) => (ordemFontes.get(a[0]) ?? 99) - (ordemFontes.get(b[0]) ?? 99));
+  const posicao = new Map(agencias.map((a, i) => [a, i]));
+  const grupos = [...porAgencia.entries()].sort((a, b) => (posicao.get(a[0]) ?? 999) - (posicao.get(b[0]) ?? 999));
   const link = (m: string, a?: string, area: number | null = areaId) => linkRadar(modo, m, a, area);
   const limparFiltros = linkRadar(modo);
 
@@ -207,4 +210,14 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
       </section>
     </>
   );
+}
+
+/** Agências das fontes próprias na ordem das fontes; as demais (FAPs trazidas pelo PAP) em ordem alfabética, antes de "Demais FAPs". */
+function ordenarAgencias(nomes: string[], ordemFontes: Map<string, number>): string[] {
+  const unicas = [...new Set(nomes.filter(Boolean))];
+  const proprias = unicas.filter((a) => ordemFontes.has(a) && a !== "Demais FAPs").sort((a, b) => ordemFontes.get(a)! - ordemFontes.get(b)!);
+  const internacionais = new Set(["ANR", "ERC", "Horizon Europe"]);
+  const nacionais = proprias.filter((a) => !internacionais.has(a));
+  const outras = unicas.filter((a) => !ordemFontes.has(a)).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return [...nacionais, ...outras, ...(unicas.includes("Demais FAPs") ? ["Demais FAPs"] : []), ...proprias.filter((a) => internacionais.has(a))];
 }

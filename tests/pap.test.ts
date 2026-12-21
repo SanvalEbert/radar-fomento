@@ -16,13 +16,15 @@ describe("fonte PAP/MCTI", () => {
     expect(r[0]).toMatchObject({ agencia: "CNPq", prazo: "2099-02-01" });
     expect(r[0]?.resumo).toContain("Origem: PAP/MCTI.");
     expect(r[0]?.resumo).toContain("Texto do edital.");
-    expect(r[1]).toMatchObject({ agencia: "Demais FAPs", prazo: null, titulo: "FAPEMIG · Programa de exemplo" });
+    expect(r[1]).toMatchObject({ agencia: "FAPEMIG", prazo: null, titulo: "FAPEMIG · Programa de exemplo" });
     expect(r[1]?.resumo).toContain("Fluxo contínuo.");
   });
 
-  it("agrupa as FAPs sem coletor próprio em Demais FAPs", () => {
-    expect(agenciaPap("fapesb")).toBe("FAPESB");
-    expect(agenciaPap("faperj")).toBe("Demais FAPs");
+  it("usa o nome da agência informado pelo PAP quando não há coletor próprio", () => {
+    expect(agenciaPap("fapesb", "Fapesb")).toBe("FAPESB");
+    expect(agenciaPap("faperj", "FAPERJ")).toBe("FAPERJ");
+    expect(agenciaPap("araucaria", "Fundação Araucária")).toBe("Fundação Araucária");
+    expect(agenciaPap("fapeam", null)).toBe("FAPEAM");
   });
 
   it("compara títulos sem acento, caixa e pontuação", () => {

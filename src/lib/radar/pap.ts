@@ -17,12 +17,14 @@ export interface ItemPap {
 
 export interface ChamadaPap { titulo: string; url: string; prazo: string | null; publicado_em: string | null; resumo: string | null; agencia: string }
 
-/** Agências que já têm coletor próprio no radar mantêm o mesmo nome; as demais FAPs entram no grupo "Demais FAPs". */
+const limpo = (s?: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
+
+/** Agências que já têm coletor próprio no radar mantêm o mesmo nome; as demais aparecem com o nome informado pelo PAP (FAPEMIG, FAPERJ...). */
 const NOMES: Record<string, string> = { cnpq: "CNPq", capes: "CAPES", finep: "FINEP", embrapii: "EMBRAPII", fapesp: "FAPESP", fapesb: "FAPESB" };
 
-export const agenciaPap = (fonte?: string) => NOMES[(fonte ?? "").toLowerCase()] ?? "Demais FAPs";
+export const agenciaPap = (fonte?: string, nome?: string | null) =>
+  NOMES[(fonte ?? "").toLowerCase()] ?? (limpo(nome) || (fonte ? fonte.toUpperCase() : "Demais FAPs"));
 
-const limpo = (s?: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
 const data = (v?: string | null) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 
 /** Chave de comparação de títulos entre fontes (sem acento, caixa, pontuação e espaços). */
@@ -54,7 +56,7 @@ export function interpretarPap(itens: ItemPap[], hoje: string): ChamadaPap[] {
       prazo,
       publicado_em: data(i.data_inicio),
       resumo: partes.filter(Boolean).join(" ").slice(0, 700) || null,
-      agencia: agenciaPap(i.fonte),
+      agencia: agenciaPap(i.fonte, i.agencia_nome),
     });
   }
   return saida;
