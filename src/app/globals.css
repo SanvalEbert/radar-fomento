@@ -118,7 +118,7 @@ details.grupo[open] > summary { border-bottom: 1px solid var(--linha); }
   .navegacao-flutuante { flex-direction: row; bottom: 10px; right: 10px; }
 }
 
-.filtro-competencia { margin: 0; }
+.filtro-competencia { margin-block: 0; }
 .filtro-competencia-campo { flex: 1 1 270px; min-width: 0; max-width: 510px; }
 .filtro-competencia-campo select { width: 100%; max-width: 100%; }
 .pagina-publica { max-width: 760px; margin: 0 auto; padding: 40px 24px 64px; line-height: 1.6; }
