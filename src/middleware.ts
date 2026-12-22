@@ -28,7 +28,7 @@ export async function middleware(request: NextRequest) {
     },
   });
   const { data: { user } } = await db.auth.getUser();
-  const publica = PUBLICAS.some((p) => request.nextUrl.pathname.startsWith(p));
+  const publica = request.nextUrl.pathname === "/" || PUBLICAS.some((p) => request.nextUrl.pathname.startsWith(p));
   if (!user && !publica) {
     if (request.nextUrl.pathname.startsWith("/api/")) {
       return NextResponse.json({ erro: "Sessão expirada ou ausente. Entre de novo." }, { status: 401 });
