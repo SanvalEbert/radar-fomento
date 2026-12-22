@@ -2,7 +2,7 @@
 
 ## 1. Apresentação
 
-O Radar de Fomento encontra chamadas de fomento abertas, lê o edital, indica quem da base de pesquisadores da conta pode compor a equipe e entrega um roteiro da proposta em Word, com cronograma e avisos de prazo. O endereço é [radar-fomento.vercel.app](https://radar-fomento.vercel.app).
+O Radar de Fomento encontra chamadas de fomento abertas, lê o edital, indica quem da base de pesquisadores da conta pode compor a equipe e entrega um roteiro da proposta em Word, com cronograma e avisos de prazo. O endereço é [fomento.sanvalebert.com.br](https://fomento.sanvalebert.com.br).
 
 **Para quem é:** coordenações de pesquisa, núcleos de inovação e pesquisadores que acompanham editais da FAPESB, CNPq, CAPES, FINEP, EMBRAPII, FAPESP, demais FAPs, ANR, ERC e Horizon Europe.
 
@@ -40,7 +40,7 @@ Cada usuário dispõe de conta e espaço de trabalho próprios. A configuração
 
 ### Entrar na plataforma
 
-1. Abrir [radar-fomento.vercel.app](https://radar-fomento.vercel.app).
+1. Abrir [fomento.sanvalebert.com.br](https://fomento.sanvalebert.com.br).
 2. Escolher uma das formas de acesso:
    - **Entrar com Google**: seleção da conta Google e confirmação, sem criação de senha.
    - **Criar conta**, na aba ao lado de **Entrar**: cadastro de nome, e-mail e senha. O sistema envia um e-mail de confirmação, cujo link ativa a conta.
@@ -518,7 +518,7 @@ Com o prazo confirmado em 01/02/2027, o plano interno vai de 02/01/2027 (confirm
 
 ### Privacidade
 
-Os dados são tratados conforme a [Política de privacidade](https://radar-fomento.vercel.app/privacidade) e os [Termos de uso](https://radar-fomento.vercel.app/termos). Contato: sanvalebert@gmail.com.
+Os dados são tratados conforme a [Política de privacidade](https://fomento.sanvalebert.com.br/privacidade) e os [Termos de uso](https://fomento.sanvalebert.com.br/termos). Contato: sanvalebert@gmail.com.
 
 ### Glossário
 
