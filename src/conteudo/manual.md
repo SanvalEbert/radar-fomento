@@ -157,7 +157,7 @@ O radar registra as chamadas abertas nas fontes de fomento e as ordena pela ader
 
 ### Coleta das chamadas
 
-A varredura automática ocorre diariamente às 6h (horário de Salvador) e percorre dez fontes: FAPESB, CNPq, CAPES, FINEP, EMBRAPII, FAPESP, demais FAPs (via CONFAP), ANR, ERC e Horizon Europe. O resultado é comum a todas as contas, por se tratar de informação pública.
+A varredura automática ocorre diariamente às 6h (horário de Salvador) e percorre onze fontes: FAPESB, CNPq, CAPES, FINEP, EMBRAPII, FAPESP, demais FAPs (via CONFAP e PAP/MCTI), ANR, ERC e Horizon Europe. O resultado é comum a todas as contas, por se tratar de informação pública.
 
 O prazo de uma chamada só é registrado quando a data consta literalmente na página da agência. Chamadas sem data verificável aparecem como **não informado**.
 
