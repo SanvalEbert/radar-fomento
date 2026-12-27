@@ -69,7 +69,7 @@ async function Conteudo({ q, area, confianca }: { q: string; area: string; confi
       <section className="grade" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }} aria-label="Resumo">
         <div><div className="rotulo">Pesquisadores</div><div className="numero">{todos.length}</div></div>
         <div><div className="rotulo">Confiança alta</div><div className="numero">{todos.filter((p) => p.confianca_perfil === "Alta").length}</div></div>
-        <div><div className="rotulo" style={{ color: "var(--laranja-texto)" }}>Perfis a validar</div><div className="numero" style={{ color: "var(--laranja-texto)" }}>{todos.filter((p) => p.confianca_perfil === "Baixa").length}</div></div>
+        <div><div className="rotulo" style={{ color: "var(--alerta)" }}>Perfis a validar</div><div className="numero" style={{ color: "var(--alerta)" }}>{todos.filter((p) => p.confianca_perfil === "Baixa").length}</div></div>
         <div><div className="rotulo">Documentos importados</div><div className="numero">{docs ?? 0}</div></div>
       </section>
 
@@ -142,7 +142,7 @@ async function Conteudo({ q, area, confianca }: { q: string; area: string; confi
               {(resumo ?? []).map((r) => (
                 <tr key={r.area_id}>
                   <th scope="row" style={{ fontWeight: 500 }}><Link href={`/pesquisadores?area=${r.area_id}`} style={{ color: "var(--texto)" }}>{r.nome}</Link></th>
-                  <td className="mono" style={{ color: r.pesquisadores_score_2_ou_mais <= 2 ? "var(--laranja-texto)" : undefined }}>{r.pesquisadores_score_2_ou_mais}</td>
+                  <td className="mono" style={{ color: r.pesquisadores_score_2_ou_mais <= 2 ? "var(--alerta)" : undefined }}>{r.pesquisadores_score_2_ou_mais}</td>
                   <td className="mono">{r.pesquisadores_score_3}</td>
                   <td className="mono">{String(r.score_medio ?? "—").replace(".", ",")}</td>
                 </tr>

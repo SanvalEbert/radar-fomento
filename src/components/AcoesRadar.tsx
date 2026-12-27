@@ -67,7 +67,7 @@ export function AcoesOportunidade({ id, status, editalId, mensagem }: { id: stri
           <button className="botao secundario" onClick={() => mudar("descartada")} disabled={lendo}>Descartar</button>
         </>
       )}
-      {!lendo && (erro || mensagem) && <span style={{ color: "var(--laranja-texto)", fontSize: 12, flexBasis: "100%", maxWidth: 280 }} role="alert">{erro || mensagem}</span>}
+      {!lendo && (erro || mensagem) && <span style={{ color: "var(--alerta)", fontSize: 12, flexBasis: "100%", maxWidth: 280 }} role="alert">{erro || mensagem}</span>}
     </div>
   );
 }

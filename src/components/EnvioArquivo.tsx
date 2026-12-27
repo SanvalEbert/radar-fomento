@@ -47,7 +47,7 @@ export function EnvioArquivo({ endpoint, rotulo, botao, aceita, esperando, desti
       </div>
       <button className="botao" type="button" onClick={enviar} disabled={enviando}>{enviando ? "Processando…" : botao}</button>
       {enviando && <p role="status" style={{ margin: 0, width: "100%", color: "var(--texto-2)" }}>{esperando}</p>}
-      {erro && <p role="alert" style={{ margin: 0, width: "100%", color: "var(--laranja-texto)" }}>{erro}</p>}
+      {erro && <p role="alert" style={{ margin: 0, width: "100%", color: "var(--alerta)" }}>{erro}</p>}
     </div>
   );
 }

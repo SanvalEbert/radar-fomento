@@ -402,7 +402,7 @@ A etapa reúne as datas oficiais do edital e o plano interno de preparação da 
 
 ### Cronograma do edital
 
-Os marcos lidos do edital (lançamento, impugnação, submissão, julgamento, resultado preliminar, recurso, resultado final) aparecem em ordem cronológica. O marco seguinte é destacado em laranja; os já transcorridos, em azul. O bloco **Próximos alertas** informa os dias restantes até os quatro marcos seguintes.
+Os marcos lidos do edital (lançamento, impugnação, submissão, julgamento, resultado preliminar, recurso, resultado final) aparecem em ordem cronológica. O marco seguinte é destacado no azul da marca; os já transcorridos, em azul-acinzentado. O bloco **Próximos alertas** informa os dias restantes até os quatro marcos seguintes.
 
 ### Confirmação do prazo
 

@@ -10,7 +10,7 @@ async function pedir(url: string, init: RequestInit) {
   return json;
 }
 
-const erroEstilo = { margin: 0, width: "100%", color: "var(--laranja-texto)" } as const;
+const erroEstilo = { margin: 0, width: "100%", color: "var(--alerta)" } as const;
 
 /** Busca os anexos na página da chamada ou recebe um anexo enviado pela pessoa. */
 export function AnexosDoEdital({ editalId, temOrigem }: { editalId: string; temOrigem: boolean }) {
@@ -141,12 +141,12 @@ export function LinhaTarefa({ editalId, tarefa, hoje }: { editalId: string; tare
       <td className="tarefa-feita"><input type="checkbox" className="caixa-marcar" aria-label={`Marcar "${t.titulo}" como feita`} checked={t.concluida} onChange={(e) => salvar({ concluida: e.target.checked })} /></td>
       <td className="tarefa-data">
         <input type="date" aria-label={`Data de "${t.titulo}"`} defaultValue={t.data} onBlur={(e) => e.target.value && e.target.value !== t.data && salvar({ data: e.target.value })}
-          className="campo-tarefa" style={{ color: atrasada ? "var(--laranja-texto)" : undefined }} />
+          className="campo-tarefa" style={{ color: atrasada ? "var(--alerta)" : undefined }} />
       </td>
       <th scope="row" className="tarefa-nome" style={{ fontWeight: 500 }}>
         {t.titulo}
         {t.descricao && <div className="fraco" style={{ fontSize: 12, fontWeight: 400 }}>{t.descricao}</div>}
-        {atrasada && <div style={{ fontSize: 12, color: "var(--laranja-texto)" }}>atrasada</div>}
+        {atrasada && <div style={{ fontSize: 12, color: "var(--alerta)" }}>atrasada</div>}
       </th>
       <td className="tarefa-resp">
         <input aria-label={`Responsável por "${t.titulo}"`} defaultValue={t.responsavel ?? ""} placeholder="a definir" maxLength={120}
@@ -202,7 +202,7 @@ export function SituacaoEdital({ editalId, atual }: { editalId: string; atual: s
       <select id={`situacao-${editalId}`} value={valor} onChange={(e) => mudar(e.target.value)} style={{ minHeight: 36, fontSize: 13 }}>
         {SITUACOES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
       </select>
-      {erro && <div style={{ fontSize: 12, color: "var(--laranja-texto)" }}>Não foi possível salvar.</div>}
+      {erro && <div style={{ fontSize: 12, color: "var(--alerta)" }}>Não foi possível salvar.</div>}
     </div>
   );
 }

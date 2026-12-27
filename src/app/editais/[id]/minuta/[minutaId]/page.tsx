@@ -35,10 +35,10 @@ async function Conteudo({ id, minutaId }: { id: string; minutaId: string }) {
         </div>
         <Link className="botao secundario" href={`/editais/${id}?etapa=cronograma`}>Ver cronograma e alertas →</Link>
       </header>
-      <div style={{ height: 6, background: "var(--linha)" }}><div style={{ width: `${(prontas / Math.max(1, secoes.length)) * 100}%`, height: 6, background: "var(--laranja)" }} /></div>
+      <div style={{ height: 6, background: "var(--linha)" }}><div style={{ width: `${(prontas / Math.max(1, secoes.length)) * 100}%`, height: 6, background: "var(--marca)" }} /></div>
       {!!m.alertas?.length && (
         <section className="aviso">
-          <div className="rotulo" style={{ color: "var(--laranja-texto)", marginBottom: 6 }}>Pontos de atenção</div>
+          <div className="rotulo" style={{ color: "var(--alerta)", marginBottom: 6 }}>Pontos de atenção</div>
           {(m.alertas as string[]).map((a, i) => <div key={i} style={{ marginBottom: 4 }}>{a}</div>)}
         </section>
       )}
@@ -51,7 +51,7 @@ async function Conteudo({ id, minutaId }: { id: string; minutaId: string }) {
           <div className="grade" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
             <div><div className="rotulo">O que o edital pede</div><p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.5 }}>{s.o_que_o_edital_pede}</p></div>
             <div><div className="rotulo">O que o projeto tem</div><p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.5 }}>{s.o_que_o_projeto_tem || "—"}</p></div>
-            <div style={{ background: "var(--cartao-2)", borderTop: "2px solid var(--laranja)" }}><div className="rotulo" style={{ color: "var(--laranja-texto)" }}>Ajuste sugerido</div><p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.5 }}>{s.ajuste_sugerido || "Nenhum: a seção já atende."}</p></div>
+            <div style={{ background: "var(--cartao-2)", borderTop: "2px solid var(--marca)" }}><div className="rotulo" style={{ color: "var(--marca)" }}>Ajuste sugerido</div><p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.5 }}>{s.ajuste_sugerido || "Nenhum: a seção já atende."}</p></div>
           </div>
           <div>
             <label htmlFor={`texto-${i}`}>TEXTO PROPOSTO PARA O CAMPO</label>
@@ -98,7 +98,7 @@ function RoteiroTela({ id, minutaId, r, edital, modelo, plataforma }: { id: stri
 
       {!!r.alertas.length && (
         <section className="aviso">
-          <div className="rotulo" style={{ color: "var(--laranja-texto)", marginBottom: 6 }}>Alertas</div>
+          <div className="rotulo" style={{ color: "var(--alerta)", marginBottom: 6 }}>Alertas</div>
           {r.alertas.map((a, i) => <div key={i} style={{ marginBottom: 4 }}>{a}</div>)}
         </section>
       )}
@@ -126,7 +126,7 @@ function RoteiroTela({ id, minutaId, r, edital, modelo, plataforma }: { id: stri
           <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
             <div><div className="rotulo">O que pedem</div><p style={texto}>{s.o_que_pedem}</p>{s.fonte && <p className="fraco" style={{ margin: "6px 0 0", fontSize: 12 }}>Fonte: {s.fonte}</p>}</div>
             <div><div className="rotulo">Como será avaliada</div><p style={texto}>{s.como_sera_avaliada || "O edital não liga critérios a esta seção."}</p></div>
-            <div style={{ background: "var(--cartao-2)", borderTop: "2px solid var(--laranja)" }}><Bloco titulo="Perguntas para o grupo" itens={s.perguntas_orientadoras} vazio="—" /></div>
+            <div style={{ background: "var(--cartao-2)", borderTop: "2px solid var(--marca)" }}><Bloco titulo="Perguntas para o grupo" itens={s.perguntas_orientadoras} vazio="—" /></div>
           </div>
           <div>
             <label htmlFor={`texto-${i}`}>TEXTO INICIAL (PREENCHA OS COLCHETES)</label>

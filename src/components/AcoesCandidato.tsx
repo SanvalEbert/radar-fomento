@@ -12,7 +12,7 @@ export function AvaliacaoCandidato({ editalId, pesquisadorId, inicial }: { edita
     setErro(!r.ok);
     if (!r.ok) setValor(valor);
   }
-  const estilo = (ativo: boolean) => ({ minHeight: 32, minWidth: 36, padding: "0 8px", border: `1px solid ${ativo ? "var(--laranja)" : "var(--linha-forte)"}`, background: ativo ? "var(--cartao-2)" : "transparent", color: "var(--texto)", cursor: "pointer", font: "inherit", fontSize: 12 });
+  const estilo = (ativo: boolean) => ({ minHeight: 32, minWidth: 36, padding: "0 8px", border: `1px solid ${ativo ? "var(--marca)" : "var(--linha-forte)"}`, background: ativo ? "var(--cartao-2)" : "transparent", color: "var(--texto)", cursor: "pointer", font: "inherit", fontSize: 12 });
   return (
     <span style={{ display: "inline-flex", gap: 4 }}>
       <button type="button" aria-pressed={valor === "correta"} aria-label="Indicação correta" style={estilo(valor === "correta")} onClick={() => marcar("correta")}>✓</button>

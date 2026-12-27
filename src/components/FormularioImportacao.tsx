@@ -40,7 +40,7 @@ export function FormularioImportacao({ pesquisadores }: { pesquisadores: { id: s
     }
   }
 
-  const cor = (s: string) => (s === "processado" ? "var(--azul-claro)" : s === "duplicado" ? "var(--texto-3)" : "var(--laranja-texto)");
+  const cor = (s: string) => (s === "processado" ? "var(--azul-claro)" : s === "duplicado" ? "var(--texto-3)" : "var(--alerta)");
 
   return (
     <section className="caixa" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -67,7 +67,7 @@ export function FormularioImportacao({ pesquisadores }: { pesquisadores: { id: s
         </div>
         <button className="botao" type="button" onClick={enviar} disabled={enviando}>{enviando ? "Importando…" : "Importar"}</button>
       </div>
-      {erro && <p role="alert" style={{ margin: 0, color: "var(--laranja-texto)" }}>{erro}</p>}
+      {erro && <p role="alert" style={{ margin: 0, color: "var(--alerta)" }}>{erro}</p>}
       {!!resultados.length && (
         <div role="status">
           {resultados.map((r) => (
