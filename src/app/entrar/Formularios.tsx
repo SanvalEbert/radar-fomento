@@ -8,7 +8,7 @@ type Modo = "entrar" | "criar" | "recuperar";
 
 function Mensagem({ estado }: { estado: EstadoEntrada | null }) {
   if (!estado) return null;
-  return <p role="status" style={{ margin: 0, color: estado.ok ? "var(--texto-2)" : "var(--laranja-texto)" }}>{estado.mensagem}</p>;
+  return <p role="status" style={{ margin: 0, color: estado.ok ? "var(--texto-2)" : "var(--alerta)" }}>{estado.mensagem}</p>;
 }
 
 export function Formularios({ modoInicial, erroUrl }: { modoInicial?: string; erroUrl?: string }) {
@@ -34,7 +34,7 @@ export function Formularios({ modoInicial, erroUrl }: { modoInicial?: string; er
             Encontra editais de fomento, monta a equipe a partir das competências e entrega o roteiro da proposta. Cada conta tem o próprio espaço, privado.
           </p>
         </div>
-        {erroInicial && <p role="alert" style={{ margin: 0, color: "var(--laranja-texto)" }}>{erroInicial}</p>}
+        {erroInicial && <p role="alert" style={{ margin: 0, color: "var(--alerta)" }}>{erroInicial}</p>}
 
         <form action={entrarComGoogle}>
           <button className="botao botao-google" type="submit" style={{ width: "100%" }}>

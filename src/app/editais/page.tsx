@@ -68,7 +68,7 @@ async function Conteudo({ etapa }: { etapa: Etapa }) {
                     </th>
                     <td>{e.agencia ?? "—"}</td>
                     <td className="mono" style={{ fontSize: 13, color: vencido ? "var(--texto-3)" : undefined }}>{dataBr(e.prazo_confirmado ?? e.prazo_submissao)}{e.prazo_confirmado && <div className="fraco" style={{ fontSize: 10 }}>confirmado</div>}</td>
-                    <td className="mono" style={{ fontSize: 16, color: maior >= 0.6 ? "var(--laranja-texto)" : undefined }}>{maior ? indice(maior) : "—"}</td>
+                    <td className="mono" style={{ fontSize: 16, color: maior >= 0.6 ? "var(--marca)" : undefined }}>{maior ? indice(maior) : "—"}</td>
                     <td>
                       <span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span>
                       {(() => {
@@ -125,7 +125,7 @@ async function VisaoTimes({ db, editais }: { db: SupabaseClient; editais: Edital
               ))}
             </div>
           ) : <p className="fraco" style={{ margin: 0 }}>Sem time sugerido: a base não tem nomes com aderência a este edital.</p>}
-          {!!times[i]!.areasDescobertas.length && <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--laranja-texto)" }}>Áreas sem cobertura: {times[i]!.areasDescobertas.join(", ")}</p>}
+          {!!times[i]!.areasDescobertas.length && <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--alerta)" }}>Áreas sem cobertura: {times[i]!.areasDescobertas.join(", ")}</p>}
         </section>
       ))}
       {!editais.length && <div className="caixa fraco">Nenhum edital em trabalho.</div>}
@@ -191,7 +191,7 @@ function VisaoAgenda({ editais, hoje }: { editais: EditalLinha[]; hoje: string }
                 const atrasada = i.tipo === "tarefa" && i.data < hoje;
                 return (
                   <tr key={k}>
-                    <td className="mono" style={{ width: 110, fontSize: 13, color: i.tipo === "marco" || atrasada ? "var(--laranja-texto)" : undefined }}>{dataBr(i.data)}</td>
+                    <td className="mono" style={{ width: 110, fontSize: 13, color: i.tipo === "marco" || atrasada ? "var(--alerta)" : undefined }}>{dataBr(i.data)}</td>
                     <td style={{ width: 90 }}><span className={`tag ${i.tipo === "marco" ? "forte" : ""}`}>{i.tipo === "marco" ? "edital" : "tarefa"}</span></td>
                     <th scope="row" style={{ fontWeight: 500 }}>{i.texto}<div className="fraco" style={{ fontSize: 12, fontWeight: 400 }}>{i.detalhe}</div></th>
                     <td style={{ fontSize: 13, width: "38%" }}><Link href={linkEdital(i.edital.id, "cronograma")} style={{ color: "var(--texto-2)" }}>{i.edital.numero ?? i.edital.titulo}</Link></td>

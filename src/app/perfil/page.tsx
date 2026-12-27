@@ -40,7 +40,7 @@ async function Conteudo({ busca }: { busca: Busca }) {
 
       {busca["bem-vindo"] && <div className="aviso" style={{ marginBottom: 16 }}>Conta criada. Confira seus dados e escolha as fontes que quer acompanhar.</div>}
       {busca.salvo && <div className="aviso" role="status" style={{ marginBottom: 16 }}>Perfil salvo.</div>}
-      {busca.erro && <div className="aviso" role="alert" style={{ marginBottom: 16, color: "var(--laranja-texto)" }}>{busca.erro}</div>}
+      {busca.erro && <div className="aviso" role="alert" style={{ marginBottom: 16, color: "var(--alerta)" }}>{busca.erro}</div>}
 
       <form action={salvarPerfil}>
         <section className="caixa campos" style={{ display: "grid", gap: 8, maxWidth: 560 }}>

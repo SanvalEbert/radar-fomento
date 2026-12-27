@@ -153,13 +153,13 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
                           <a href={o.url} target="_blank" rel="noreferrer" style={{ color: "var(--texto)", textDecoration: "none" }}>{o.titulo}</a>
                           {o.resumo && <div className="fraco" style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>{o.resumo}</div>}
                           {areasOp.length > 0 && <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>{areasOp.map((a) => <a key={a.area_id} href={link(mostrar, filtros.agencia, a.area_id)} className={`tag${a.area_id === areaId ? " ativa" : ""}`} style={{ fontSize: 11 }} title="Buscar oportunidades desta área">{nomeArea.get(a.area_id)}</a>)}</div>}
-                          {o.mensagem && papel !== "editor" && <div style={{ fontSize: 12, color: "var(--laranja-texto)", fontWeight: 400, marginTop: 4 }}>{mensagemAmigavel(o.mensagem)}</div>}
+                          {o.mensagem && papel !== "editor" && <div style={{ fontSize: 12, color: "var(--alerta)", fontWeight: 400, marginTop: 4 }}>{mensagemAmigavel(o.mensagem)}</div>}
                         </th>
-                        <td className="mono" style={{ fontSize: 13, color: d !== null && d <= 7 ? "var(--laranja-texto)" : undefined }}>
+                        <td className="mono" style={{ fontSize: 13, color: d !== null && d <= 7 ? "var(--alerta)" : undefined }}>
                           {o.prazo ? dataBr(o.prazo) : "não informado"}
                           {d !== null && d >= 0 && <div className="fraco" style={{ fontSize: 11 }}>{d === 0 ? "hoje" : `${d} dias`}</div>}
                         </td>
-                        <td className="mono" style={{ fontSize: 16, color: Number(o.triagem) >= 0.5 ? "var(--laranja-texto)" : undefined }}>{Number(o.triagem) > 0 ? indice(o.triagem) : "—"}</td>
+                        <td className="mono" style={{ fontSize: 16, color: Number(o.triagem) >= 0.5 ? "var(--marca)" : undefined }}>{Number(o.triagem) > 0 ? indice(o.triagem) : "—"}</td>
                         <td>{papel === "editor" ? <AcoesOportunidade id={o.id} status={o.status} editalId={o.edital_id} mensagem={o.mensagem ? mensagemAmigavel(o.mensagem) : null} /> : o.edital_id ? <a href={`/editais/${o.edital_id}`}>Abrir edital</a> : "—"}</td>
                       </tr>
                     );
@@ -192,7 +192,7 @@ async function Conteudo({ filtros }: { filtros: Busca }) {
                   </th>
                   <td className="mono" style={{ fontSize: 12 }}>{f.ultima_coleta ? new Date(f.ultima_coleta).toLocaleString("pt-BR", { timeZone: "America/Bahia" }) : "—"}</td>
                   <td style={{ fontSize: 13 }}>
-                    {f.ultimo_status === "erro" ? <span style={{ color: "var(--laranja-texto)" }}>Erro: {f.ultima_mensagem}</span> : f.ultima_mensagem ?? "—"}
+                    {f.ultimo_status === "erro" ? <span style={{ color: "var(--alerta)" }}>Erro: {f.ultima_mensagem}</span> : f.ultima_mensagem ?? "—"}
                     {((f.ultimas_ignoradas ?? []) as { titulo: string; motivo: string }[]).length > 0 && (
                       <details style={{ marginTop: 4 }}>
                         <summary className="fraco" style={{ cursor: "pointer", fontSize: 12 }}>Ver o que ficou de fora e por quê</summary>

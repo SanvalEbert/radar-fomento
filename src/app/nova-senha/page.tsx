@@ -14,7 +14,7 @@ export default function NovaSenha() {
         <label htmlFor="confirmacao">Repita a senha</label>
         <input id="confirmacao" name="confirmacao" type="password" required minLength={8} autoComplete="new-password" />
         <button className="botao" type="submit" disabled={enviando}>{enviando ? "Salvando…" : "Salvar e entrar"}</button>
-        {estado && <p role="status" style={{ margin: 0, color: estado.ok ? "var(--texto-2)" : "var(--laranja-texto)" }}>{estado.mensagem}</p>}
+        {estado && <p role="status" style={{ margin: 0, color: estado.ok ? "var(--texto-2)" : "var(--alerta)" }}>{estado.mensagem}</p>}
       </form>
     </div>
   );

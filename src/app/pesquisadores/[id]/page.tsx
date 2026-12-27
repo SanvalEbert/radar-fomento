@@ -61,7 +61,7 @@ async function Conteudo({ id }: { id: string }) {
 
       <section className="grade" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
         <div><div className="rotulo">Potencial de liderança</div><div className="numero" style={{ fontSize: 22 }}>{p.potencial_lideranca ?? "—"}</div></div>
-        <div><div className="rotulo">Confiança do perfil</div><div className="numero" style={{ fontSize: 22, color: p.confianca_perfil === "Baixa" ? "var(--laranja-texto)" : undefined }}>{p.confianca_perfil ?? "—"}</div></div>
+        <div><div className="rotulo">Confiança do perfil</div><div className="numero" style={{ fontSize: 22, color: p.confianca_perfil === "Baixa" ? "var(--alerta)" : undefined }}>{p.confianca_perfil ?? "—"}</div></div>
         <div><div className="rotulo">Produções importadas</div><div className="numero" style={{ fontSize: 22 }}>{count ?? 0}</div></div>
         <div><div className="rotulo">Lattes lido em</div><div className="numero" style={{ fontSize: 22 }}>{p.lattes_atualizado_em ? new Date(p.lattes_atualizado_em + "T12:00:00").toLocaleDateString("pt-BR") : "—"}</div></div>
       </section>

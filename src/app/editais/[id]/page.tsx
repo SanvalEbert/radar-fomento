@@ -64,7 +64,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
           <h1>{e.titulo}</h1>
           <p style={{ margin: "8px 0 0", color: "var(--texto-2)" }}>
             {e.plataforma_submissao ?? "Plataforma não informada"} · prazo {dataBr(e.prazo_submissao)}
-            {alertas[0]?.tipo === "submissao" && <span style={{ color: "var(--laranja-texto)" }}> · faltam {alertas[0].diasRestantes} dias</span>}
+            {alertas[0]?.tipo === "submissao" && <span style={{ color: "var(--alerta)" }}> · faltam {alertas[0].diasRestantes} dias</span>}
           </p>
         </div>
         {editor ? <SituacaoEdital editalId={id} atual={e.status} /> : <span className="tag">{STATUS_EDITAL[e.status] ?? e.status}</span>}
@@ -76,7 +76,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
         <section className="caixa" style={{ flex: "1 1 420px" }}>
           <h2 style={{ marginBottom: 10 }}>Resumo do edital</h2>
           <p style={{ margin: "0 0 12px", lineHeight: 1.55 }}>{e.objetivo}</p>
-          {String(e.resumo ?? "").split("\n").map((l: string, i: number) => <p key={i} style={{ margin: "0 0 8px", lineHeight: 1.5, color: l.startsWith("Atenção") ? "var(--laranja-texto)" : "var(--texto-2)", fontSize: 14 }}>{l}</p>)}
+          {String(e.resumo ?? "").split("\n").map((l: string, i: number) => <p key={i} style={{ margin: "0 0 8px", lineHeight: 1.5, color: l.startsWith("Atenção") ? "var(--alerta)" : "var(--texto-2)", fontSize: 14 }}>{l}</p>)}
           <dl style={{ margin: "12px 0 0", display: "grid", gridTemplateColumns: "150px minmax(0,1fr)", gap: "8px 16px", fontSize: 14 }}>
             <dt className="fraco">Linhas temáticas</dt><dd style={{ margin: 0 }}>{(e.linhas_tematicas ?? []).join("; ") || "—"}</dd>
             <dt className="fraco">Valores</dt><dd style={{ margin: 0 }}>{((e.valores ?? []) as Valor[]).map((v) => `${v.descricao}${v.valor_max ? `: até ${moeda(v.valor_max)}` : ""}`).join("; ") || "—"}</dd>
@@ -91,7 +91,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
           <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
             {((e.elegibilidade ?? []) as Requisito[]).map((r, i) => (
               <li key={i} style={{ display: "flex", gap: 10 }}>
-                <span className="mono" style={{ fontSize: 11, color: r.obrigatorio ? "var(--laranja-texto)" : "var(--texto-3)", minWidth: 80 }}>{r.obrigatorio ? "OBRIGATÓRIO" : "DESEJÁVEL"}</span>
+                <span className="mono" style={{ fontSize: 11, color: r.obrigatorio ? "var(--marca)" : "var(--texto-3)", minWidth: 80 }}>{r.obrigatorio ? "OBRIGATÓRIO" : "DESEJÁVEL"}</span>
                 <span>{r.descricao}</span>
               </li>
             ))}
@@ -114,7 +114,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
           <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12, alignItems: "start" }}>
               {produtos.produtos.map((p, i) => (
-                <article key={i} style={{ border: "1px solid var(--linha)", borderTop: `2px solid ${p.exigencia === "obrigatorio" ? "var(--laranja)" : p.exigencia === "esperado" ? "var(--azul-claro)" : "var(--linha-forte)"}`, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8, background: "var(--cartao-2)" }}>
+                <article key={i} style={{ border: "1px solid var(--linha)", borderTop: `2px solid ${p.exigencia === "obrigatorio" ? "var(--marca)" : p.exigencia === "esperado" ? "var(--azul-claro)" : "var(--linha-forte)"}`, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8, background: "var(--cartao-2)" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     <span className={`tag ${p.exigencia === "obrigatorio" ? "forte" : p.exigencia === "esperado" ? "azul" : ""}`}>{EXIGENCIA[p.exigencia]}</span>
                     <span className="tag">{TIPOS_PRODUTO[p.tipo]}</span>
@@ -232,7 +232,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
           {(time.alertas.length > 0 || time.areasCobertas.length > 0) && (
             <div style={{ padding: "14px 22px", fontSize: 14, display: "flex", flexDirection: "column", gap: 6 }}>
               {!!time.areasCobertas.length && <div><span className="fraco">Áreas cobertas:</span> {time.areasCobertas.join(", ")}</div>}
-              {time.alertas.map((a, i) => <div key={i} style={{ color: "var(--laranja-texto)" }}>{a}</div>)}
+              {time.alertas.map((a, i) => <div key={i} style={{ color: "var(--alerta)" }}>{a}</div>)}
             </div>
           )}
         </section>
@@ -253,9 +253,9 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
               {(candidatos ?? []).map((c) => (
                 <tr key={c.pesquisador_id}>
                   <th scope="row" style={{ fontWeight: 500 }}><Link href={`/pesquisadores/${c.pesquisador_id}`} style={{ color: "var(--texto)" }}>{c.pesquisadores?.nome}</Link></th>
-                  <td className="mono" style={{ fontSize: 18, color: Number(c.aderencia) >= 0.6 ? "var(--laranja-texto)" : undefined }}>{indice(c.aderencia)}</td>
+                  <td className="mono" style={{ fontSize: 18, color: Number(c.aderencia) >= 0.6 ? "var(--marca)" : undefined }}>{indice(c.aderencia)}</td>
                   <td style={{ fontSize: 13, color: "var(--texto-2)" }}>{(c.justificativa as string[]).map((j, i) => <div key={i}>{j}</div>)}</td>
-                  <td style={{ fontSize: 12, color: "var(--laranja-texto)" }}>{(c.pendencias as string[]).map((p, i) => <div key={i}>{p}</div>)}{!c.pendencias?.length && <span className="fraco">—</span>}</td>
+                  <td style={{ fontSize: 12, color: "var(--alerta)" }}>{(c.pendencias as string[]).map((p, i) => <div key={i}>{p}</div>)}{!c.pendencias?.length && <span className="fraco">—</span>}</td>
                   <td><span className={`tag ${c.papel_sugerido === "coordenacao" ? "forte" : ""}`}>{PAPEL[c.papel_sugerido] ?? "—"}</span></td>
                   {editor && <td><AvaliacaoCandidato editalId={id} pesquisadorId={c.pesquisador_id} inicial={c.avaliacao_humana} /></td>}
                 </tr>
@@ -319,9 +319,9 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
               const passou = data && data < hoje;
               const proxima = alertas[0]?.marco === m.nome;
               return (
-                <li key={i} style={{ borderTop: `3px solid ${proxima ? "var(--laranja)" : passou ? "var(--azul-claro)" : "var(--linha)"}`, paddingTop: 8 }}>
+                <li key={i} style={{ borderTop: `3px solid ${proxima ? "var(--marca)" : passou ? "var(--azul-claro)" : "var(--linha)"}`, paddingTop: 8 }}>
                   <div style={{ fontWeight: 500 }}>{m.nome}</div>
-                  <div className="mono" style={{ fontSize: 12, color: proxima ? "var(--laranja-texto)" : "var(--texto-3)" }}>{MARCO[m.tipo] ?? m.tipo} · {dataBr(data)}</div>
+                  <div className="mono" style={{ fontSize: 12, color: proxima ? "var(--marca)" : "var(--texto-3)" }}>{MARCO[m.tipo] ?? m.tipo} · {dataBr(data)}</div>
                 </li>
               );
             })}
@@ -332,7 +332,7 @@ async function Conteudo({ id, etapa }: { id: string; etapa: Etapa }) {
           <h2 style={{ marginBottom: 10 }}>Próximos alertas</h2>
           {alertas.slice(0, 4).map((a) => (
             <div key={a.marco} style={{ display: "flex", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--linha)" }}>
-              <span className="mono" style={{ minWidth: 52, fontSize: 18, color: a.urgente ? "var(--laranja-texto)" : "var(--texto-2)" }}>{a.diasRestantes}d</span>
+              <span className="mono" style={{ minWidth: 52, fontSize: 18, color: a.urgente ? "var(--alerta)" : "var(--texto-2)" }}>{a.diasRestantes}d</span>
               <span>{a.marco}<div className="fraco" style={{ fontSize: 12 }}>{dataBr(a.data)}</div></span>
             </div>
           ))}
